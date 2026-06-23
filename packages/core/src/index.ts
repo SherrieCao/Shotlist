@@ -3,8 +3,54 @@
 // The pure brain of Shotlist. No UI, no network, no Node APIs.
 // Submodules are added bottom-up per docs/ARCHITECTURE.md §11:
 //   ast/ · definitions/ · resolve/ · compile/ · config/ · staleness/ · serialize/
-//
-// Re-exports land here as each submodule comes online.
 
-/** Package version marker — replaced by real exports as the core is built out. */
+/** Package version marker. */
 export const CORE_VERSION = '0.0.0';
+
+// --- AST (§4.1) ---
+export type {
+  NodeId,
+  DocumentMeta,
+  DocumentNode,
+  BlockNode,
+  HeadingLevel,
+  HeadingNode,
+  ParagraphNode,
+  Inline,
+  TextRun,
+  RefInline,
+  ShotInline,
+  ShotStatus,
+  ShotVariant,
+  AudioInline,
+  AudioKind,
+} from './ast/types.js';
+
+export {
+  isHeading,
+  isParagraph,
+  isTextRun,
+  isRefInline,
+  isShot,
+  isAudio,
+} from './ast/guards.js';
+
+// --- Definitions (§4.2) ---
+export type {
+  Sigil,
+  MentionKind,
+  HashtagKind,
+  DefinitionKind,
+  DefinitionScope,
+  Definition,
+  MentionDefinition,
+  HashtagDefinition,
+  DefinitionRef,
+} from './definitions/types.js';
+
+// --- Pipeline config (§6) ---
+export type { StepModelRef, PipelineStep, PipelineConfig } from './config/types.js';
+export { BUILTIN_DEFAULTS, DEFAULT_VARIANT_COUNT } from './config/types.js';
+
+// --- Compilation output (§4.3) ---
+export type { CompiledPrompt } from './compile/types.js';

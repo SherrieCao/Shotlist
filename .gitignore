@@ -16,6 +16,10 @@ server/secrets/secrets.json
 outputs/
 *.local
 
+# Reference material kept locally, not committed (the Doki source paper)
+2603.09072v1.pdf
+*.pdf
+
 # Logs
 *.log
 npm-debug.log*
