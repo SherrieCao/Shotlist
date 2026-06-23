@@ -76,10 +76,20 @@ export {
   DEFAULT_VARIANT_COUNT,
   DEFAULT_MAX_REFERENCE_IMAGES,
 } from './config/types.js';
+export { resolveModel, resolvePipelineConfig } from './config/resolveModel.js';
+
+// --- Staleness / outdating (§4.4) ---
+export {
+  collectShotIds,
+  shotFingerprint,
+  documentFingerprints,
+  diffOutdated,
+  dependentShots,
+} from './staleness/outdating.js';
 
 // --- Compilation (§4.3) ---
 export type { CompiledPrompt } from './compile/types.js';
-export { buildStructuredPrompt } from './compile/structured.js';
+export { buildStructuredPrompt, effectiveDefinitions } from './compile/structured.js';
 export type {
   TextCompletionInput,
   TextCompletionFn,

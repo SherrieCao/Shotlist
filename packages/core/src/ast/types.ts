@@ -50,7 +50,7 @@ export type BlockNode = HeadingNode | ParagraphNode;
 /** Heading depth, capped at 3 (decision recorded against ARCHITECTURE §12). */
 export type HeadingLevel = 1 | 2 | 3;
 
-/** A heading. May carry heading-scoped definitions that apply within it. */
+/** A heading. May carry heading-scoped definitions and model config. */
 export interface HeadingNode {
   type: 'heading';
   id: NodeId;
@@ -58,6 +58,8 @@ export interface HeadingNode {
   text: string;
   /** Definitions scoped to this heading's content. */
   scopedDefs?: DefinitionRef[];
+  /** Model assignments scoped to this heading's content (config tier between document and per-shot). */
+  pipelineConfig?: PipelineConfig;
 }
 
 /** A paragraph == a sequence: an ordered run of inline content. */

@@ -29,19 +29,21 @@ function definitionLine(def: Definition): string {
 }
 
 /**
- * Build the structured prompt for a shot.
+ * The definitions that affect a shot, deduped, in priority order: the shot's
+ * explicitly-referenced definitions first, then the ambient ones in scope
+ * (global "all" qualities and heading-scoped definitions). Local definitions
+ * only appear when referenced.
  *
- * The DEFINITIONS block is the shot's explicitly-referenced definitions, plus
- * the ambient ones in scope (global "all" qualities and heading-scoped
- * definitions). Local definitions only appear when referenced.
+ * Shared by the structured-prompt builder and the staleness fingerprint so both
+ * agree on exactly what a shot depends on.
  */
-export function buildStructuredPrompt(
+export function effectiveDefinitions(
   doc: DocumentNode,
   registry: DefinitionRegistry,
   shotId: NodeId,
-): string {
+): Definition[] {
   const location = locateShot(doc, shotId);
-  if (!location) throw new Error(`shot not found: ${shotId}`);
+  if (!location) return [];
 
   const headingContext = headingContextAt(doc, location.blockIndex);
   const referenced = referencedDefinitions(doc, registry, shotId);
@@ -57,6 +59,22 @@ export function buildStructuredPrompt(
       defs.push(def);
     }
   }
+  return defs;
+}
+
+/**
+ * Build the structured prompt for a shot — a DESCRIPTION line plus one line per
+ * effective definition.
+ */
+export function buildStructuredPrompt(
+  doc: DocumentNode,
+  registry: DefinitionRegistry,
+  shotId: NodeId,
+): string {
+  const location = locateShot(doc, shotId);
+  if (!location) throw new Error(`shot not found: ${shotId}`);
+
+  const defs = effectiveDefinitions(doc, registry, shotId);
 
   const lines = [`DESCRIPTION: ${location.shot.promptText}`];
   if (defs.length > 0) {
