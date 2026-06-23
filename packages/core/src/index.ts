@@ -77,5 +77,19 @@ export {
   DEFAULT_MAX_REFERENCE_IMAGES,
 } from './config/types.js';
 
-// --- Compilation output (§4.3) ---
+// --- Compilation (§4.3) ---
 export type { CompiledPrompt } from './compile/types.js';
+export { buildStructuredPrompt } from './compile/structured.js';
+export type {
+  TextCompletionInput,
+  TextCompletionFn,
+  RewriteTarget,
+  RewriteInput,
+} from './compile/rewrite.js';
+export {
+  rewritePrompt,
+  IMAGE_REWRITER_SYSTEM,
+  VIDEO_REWRITER_SYSTEM,
+} from './compile/rewrite.js';
+export type { CompileOptions } from './compile/pipeline.js';
+export { compileShot } from './compile/pipeline.js';
