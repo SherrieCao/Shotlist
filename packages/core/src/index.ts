@@ -48,6 +48,15 @@ export type {
   DefinitionRef,
 } from './definitions/types.js';
 
+export { DefinitionRegistry } from './definitions/registry.js';
+export {
+  headingContextAt,
+  headingContextForBlock,
+  isDefinitionInScope,
+  resolveDefinition,
+  activeDefinitions,
+} from './definitions/scope.js';
+
 // --- Pipeline config (§6) ---
 export type { StepModelRef, PipelineStep, PipelineConfig } from './config/types.js';
 export { BUILTIN_DEFAULTS, DEFAULT_VARIANT_COUNT } from './config/types.js';
