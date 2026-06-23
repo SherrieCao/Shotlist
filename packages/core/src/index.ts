@@ -87,6 +87,11 @@ export {
   dependentShots,
 } from './staleness/outdating.js';
 
+// --- Serialization (§4.5) ---
+export type { SerializedProject } from './serialize/schema.js';
+export { SCHEMA_VERSION, SerializationError, validateDocument } from './serialize/schema.js';
+export { serializeProject, parseProject } from './serialize/io.js';
+
 // --- Compilation (§4.3) ---
 export type { CompiledPrompt } from './compile/types.js';
 export { buildStructuredPrompt, effectiveDefinitions } from './compile/structured.js';
