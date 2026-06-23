@@ -57,9 +57,25 @@ export {
   activeDefinitions,
 } from './definitions/scope.js';
 
+// --- Reference resolution (§4.3) ---
+export type { ParsedReference, ResolvedReference, ShotLocation } from './resolve/references.js';
+export {
+  parseReferences,
+  resolveReferences,
+  locateShot,
+  resolveShotReferences,
+  referencedDefinitions,
+} from './resolve/references.js';
+export type { ImageRefOptions } from './resolve/imageRefs.js';
+export { selectImageRefs } from './resolve/imageRefs.js';
+
 // --- Pipeline config (§6) ---
 export type { StepModelRef, PipelineStep, PipelineConfig } from './config/types.js';
-export { BUILTIN_DEFAULTS, DEFAULT_VARIANT_COUNT } from './config/types.js';
+export {
+  BUILTIN_DEFAULTS,
+  DEFAULT_VARIANT_COUNT,
+  DEFAULT_MAX_REFERENCE_IMAGES,
+} from './config/types.js';
 
 // --- Compilation output (§4.3) ---
 export type { CompiledPrompt } from './compile/types.js';

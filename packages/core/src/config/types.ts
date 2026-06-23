@@ -54,3 +54,9 @@ export const BUILTIN_DEFAULTS: Required<PipelineConfig> = {
  * configurable and default to 3 (decision recorded against ARCHITECTURE §12).
  */
 export const DEFAULT_VARIANT_COUNT = 3;
+
+/**
+ * Maximum reference images passed to the image model when compiling a shot.
+ * Matches Flux Kontext's limit of 4 (ARCHITECTURE §4.3); overridable per model.
+ */
+export const DEFAULT_MAX_REFERENCE_IMAGES = 4;
