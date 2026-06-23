@@ -2,13 +2,27 @@
   "name": "@shotlist/web",
   "version": "0.0.0",
   "private": true,
-  "description": "React + TipTap + Zustand + Vite client. (Scaffold — implemented in build-order step 4.)",
-  "license": "MIT",
   "type": "module",
+  "description": "React + Zustand client for Shotlist. (TipTap rich-text editor is the planned next pass; see ARCHITECTURE §3 and the shotlist-design skill.)",
   "scripts": {
-    "dev": "echo \"web not yet implemented (build-order step 4)\" && exit 0"
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview --port 5173",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@shotlist/core": "workspace:*"
+    "@shotlist/core": "workspace:*",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zustand": "^4.5.5"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.5.4",
+    "vite": "^5.4.11",
+    "vitest": "^2.0.5"
   }
 }

@@ -1,0 +1,104 @@
+/* Design tokens — defined once, referenced everywhere (shotlist-design skill). */
+:root {
+  /* spacing: 4px scale */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-12: 48px;
+
+  /* type */
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --t-sm: 13px;
+  --t-base: 15px;
+  --t-md: 16px;
+  --t-lg: 20px;
+  --t-xl: 28px;
+
+  /* color — restrained neutrals + one accent */
+  --bg: #fbfbfa;
+  --surface: #ffffff;
+  --text: #2c2c2c;
+  --text-soft: #6b6b6b;
+  --text-faint: #9a9a9a;
+  --border: #eceae6;
+  --border-strong: #ddd9d3;
+  --accent: #c2562a;
+  --accent-soft: #f6e9e2;
+
+  /* status (few, semantic) */
+  --st-idle: #b4b0a9;
+  --st-working: #d99a2b;
+  --st-image: #d99a2b;
+  --st-video: #3f9e58;
+  --st-stale: #c0492f;
+  --st-error: #c0392b;
+
+  --radius: 8px;
+  --radius-sm: 5px;
+  --shadow-pop: 0 6px 24px rgba(0, 0, 0, 0.12);
+  --measure: 70ch;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font);
+  font-size: var(--t-base);
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.6;
+}
+
+button {
+  font-family: inherit;
+  font-size: var(--t-sm);
+  cursor: pointer;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: var(--s-1) var(--s-3);
+  transition: background 140ms ease, border-color 140ms ease;
+}
+button:hover {
+  background: #f3f1ee;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+button.primary:hover {
+  background: #ad4a23;
+}
+button.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-soft);
+}
+button.ghost:hover {
+  background: #efedea;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

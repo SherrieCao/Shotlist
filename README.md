@@ -30,11 +30,19 @@ docs/            ARCHITECTURE.md, (PROVIDERS.md, SECURITY.md to come)
 
 ```bash
 pnpm install
-pnpm test        # runs the core test suite (the most-tested layer)
+pnpm test        # run the test suite (core + server)
+pnpm dev         # start the server (:5174) and web client (:5173)
 ```
 
+Then open **http://localhost:5173** — a sample project loads. Click **Image** / **Video** on a
+shot (or **Generate all**) to watch placeholder previews stream in live over SSE.
+
 > Requires Node ≥ 20 and pnpm ≥ 10. Runs **keyless** out of the box via the Mock provider —
-> paste real keys later in `.env` (see [`.env.example`](.env.example)).
+> paste real keys later via the in-app Settings panel or `.env` (see [`.env.example`](.env.example)).
+
+> **Editor note:** the v1 web client is a React + Zustand document view. The TipTap rich-text
+> editor (slash menu, inline marks) described in the architecture is the planned next pass; the
+> component structure leaves a clean seam for it.
 
 ## Security
 
