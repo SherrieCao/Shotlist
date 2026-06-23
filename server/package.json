@@ -2,13 +2,28 @@
   "name": "@shotlist/server",
   "version": "0.0.0",
   "private": true,
-  "description": "Node + Express server: holds keys, proxies providers, orchestrates generation, FFmpeg export. (Scaffold — implemented in build-order step 3.)",
+  "description": "Node + Express server: holds keys, proxies providers, orchestrates generation, FFmpeg export.",
   "license": "MIT",
   "type": "module",
+  "main": "src/index.ts",
   "scripts": {
-    "dev": "echo \"server not yet implemented (build-order step 3)\" && exit 0"
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
-    "@shotlist/core": "workspace:*"
+    "@shotlist/core": "workspace:*",
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.14.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.5.4",
+    "vitest": "^2.0.5"
   }
 }
