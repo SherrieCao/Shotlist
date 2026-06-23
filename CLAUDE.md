@@ -36,6 +36,27 @@ docs/            ARCHITECTURE.md (+ PROVIDERS.md, SECURITY.md to come)
 - **Pipeline steps:** `agent · rewrite-image · rewrite-video · image · video`.
 - **Adding a provider:** implement the interface in `server/src/providers/`, register in `server/src/providers.config.ts`. It then appears in the settings model-picker automatically. (See `docs/PROVIDERS.md`.)
 
+## Engineering principles
+
+Four working principles (adapted from the Karpathy CLAUDE.md). They reinforce the owner's priority order — keep them in mind on every non-trivial change:
+
+1. **Think before coding.** Surface ambiguity before writing. If a request has more than one reasonable reading, present the interpretations and pick one explicitly — don't silently assume. Cheaper to ask than to unwind.
+2. **Simplicity first.** Build only what's requested. No speculative abstractions, no "might need it later" layers. The simplest thing that satisfies the spec wins; complexity must earn its place. (`code-simplifier` plugin enforces this mechanically.)
+3. **Surgical changes.** Touch only the code the task requires. Preserve surrounding style and idiom. No drive-by refactors of unrelated sections — if something nearby is wrong, flag it, don't silently rewrite it.
+4. **Goal-driven execution.** Turn vague asks into verifiable success criteria (a failing test, an observable behavior), then loop until green. State the criteria up front so "done" is unambiguous.
+
+## UI doctrine — simple, yet expandable (the Notion model)
+
+The editor must feel as simple as a blank page and expand as far as a power user needs — the way Notion does. That comes from a few rules, not from piling on features:
+
+1. **One primitive: the block.** Everything in the document is a composable block or inline mark (paragraph, heading, shot node, `@mention`/`#hashtag` mark, `[audio]`). New capability = a new block/mark type, **not** a new screen, mode, or panel. Expandability comes from composition, not configuration sprawl.
+2. **Progressive disclosure.** Show nothing until it's needed. Insert via the slash menu; reveal affordances (inline agent bubble, variant switcher, shot status) on hover/selection. The resting state is always a clean document.
+3. **The document is the UI.** Text is the primary surface; chrome must not compete with it. The sidebar agent, settings, and player are secondary surfaces that stay out of the way until summoned.
+4. **Keyboard-first, text-native.** Every action is reachable by typing. If a feature can only be done with the mouse, reconsider it.
+5. **Prefer a block over a toggle.** When adding capability, reach for a new block type or slash command before adding a mode/setting. Fewer modes, more primitives.
+
+The full, working rationale + examples live in the `shotlist-design` skill (`.claude/skills/shotlist-design/`). Read it before building editor UI.
+
 ## Build order
 
 Bottom-up: **core → providers (Mock first) → server → web → agents → docs/run scripts.** Don't build a layer before the one it depends on is testable.
@@ -45,3 +66,15 @@ Bottom-up: **core → providers (Mock first) → server → web → agents → d
 - This is a fresh project being built **step-by-step**. Prefer small, reviewable increments over big drops.
 - When the AI models or providers are in scope, check the latest Claude model IDs / pricing rather than guessing.
 - Don't commit secrets. `.env` and `server/secrets/secrets.json` are gitignored — keep it that way.
+
+## Tooling / plugins
+
+This project standardizes on these Claude Code plugins (from `claude-plugins-official`):
+
+- **frontend-design** — production-grade UI; use when building editor/player/settings surfaces (pair with the `shotlist-design` skill).
+- **typescript-lsp** — real TS diagnostics, go-to-def, rename across the monorepo.
+- **code-simplifier** — run on changed code to enforce "Simplicity First."
+- **claude-md-management** — keep this file coherent as the project grows.
+- Already active: **feature-dev**, **code-review**, **commit-commands**, **hookify**.
+
+Install with `/plugin install <name>@claude-plugins-official`.
