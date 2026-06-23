@@ -1,0 +1,187 @@
+/**
+ * Generation orchestrator (ARCHITECTURE §9).
+ *
+ * Staged per shot: text → image (preview) → video. Compiles each shot with the
+ * core (resolving models and reference images), calls the resolved provider via
+ * the registry, writes the result back onto the document's active variant, and
+ * yields status/variant events for the SSE stream.
+ *
+ * Paragraph generation runs shots in document order, so each shot's freshly
+ * generated image is already on the document when the next shot compiles —
+ * giving the core's image-ref selection its preceding-shot continuity for free.
+ */
+
+import {
+  compileShot,
+  isParagraph,
+  isShot,
+  locateShot,
+  resolveModel,
+  type DocumentNode,
+  type NodeId,
+  type ShotInline,
+  type ShotStatus,
+  type ShotVariant,
+  type TextCompletionFn,
+} from '@shotlist/core';
+import type { ProviderRegistry } from '../providers/registry.js';
+import type { ProjectStore } from '../state/project.js';
+
+export type GenKind = 'image' | 'video';
+
+export type GenEvent =
+  | { type: 'status'; shotId: NodeId; status: ShotStatus }
+  | { type: 'variant'; shotId: NodeId; variantId: NodeId; imageUrl?: string; videoUrl?: string }
+  | { type: 'error'; shotId?: NodeId; message: string }
+  | { type: 'done' };
+
+export interface GenerateRequest {
+  shotId?: NodeId;
+  paragraphId?: NodeId;
+  kind: GenKind;
+}
+
+/** Build the rewrite seam for a shot/target using the resolved text model. */
+function rewriteFn(
+  registry: ProviderRegistry,
+  doc: DocumentNode,
+  shotId: NodeId,
+  target: GenKind,
+): TextCompletionFn {
+  const ref = resolveModel(doc, shotId, target === 'video' ? 'rewrite-video' : 'rewrite-image');
+  const provider = registry.text(ref.providerId);
+  return ({ system, prompt }) => provider.complete({ model: ref.model, system, prompt });
+}
+
+/** The active variant, creating one if the shot somehow has none. */
+function activeVariant(shot: ShotInline): ShotVariant {
+  const existing = shot.variants[shot.activeVariant];
+  if (existing) return existing;
+  const fresh: ShotVariant = { id: `${shot.id}-v0` };
+  shot.variants = [fresh];
+  shot.activeVariant = 0;
+  return fresh;
+}
+
+async function* generateImage(
+  store: ProjectStore,
+  registry: ProviderRegistry,
+  shotId: NodeId,
+): AsyncGenerator<GenEvent> {
+  const doc = store.get();
+  const location = locateShot(doc, shotId);
+  if (!location) {
+    yield { type: 'error', shotId, message: `shot not found: ${shotId}` };
+    return;
+  }
+  const shot = location.shot;
+  shot.status = 'generating-image';
+  yield { type: 'status', shotId, status: 'generating-image' };
+
+  const ref = resolveModel(doc, shotId, 'image');
+  const provider = registry.image(ref.providerId);
+  const compiled = await compileShot(doc, shotId, {
+    rewrite: rewriteFn(registry, doc, shotId, 'image'),
+    target: 'image',
+    maxReferenceImages: provider.maxReferenceImages,
+  });
+  const result = await provider.generate({
+    model: ref.model,
+    prompt: compiled.rewritten ?? compiled.structured,
+    referenceImages: compiled.imageRefs,
+  });
+
+  const variant = activeVariant(shot);
+  variant.imageUrl = result.url;
+  variant.usedPrompt = compiled;
+  shot.status = 'image-ready';
+  yield { type: 'variant', shotId, variantId: variant.id, imageUrl: result.url };
+  yield { type: 'status', shotId, status: 'image-ready' };
+}
+
+async function* generateVideo(
+  store: ProjectStore,
+  registry: ProviderRegistry,
+  shotId: NodeId,
+): AsyncGenerator<GenEvent> {
+  const doc = store.get();
+  const location = locateShot(doc, shotId);
+  if (!location) {
+    yield { type: 'error', shotId, message: `shot not found: ${shotId}` };
+    return;
+  }
+  const shot = location.shot;
+
+  // Video needs a first frame: generate the image first if missing.
+  if (!activeVariant(shot).imageUrl) {
+    yield* generateImage(store, registry, shotId);
+  }
+
+  shot.status = 'generating-video';
+  yield { type: 'status', shotId, status: 'generating-video' };
+
+  const ref = resolveModel(doc, shotId, 'video');
+  const provider = registry.video(ref.providerId);
+  const compiled = await compileShot(doc, shotId, {
+    rewrite: rewriteFn(registry, doc, shotId, 'video'),
+    target: 'video',
+  });
+  const variant = activeVariant(shot);
+  const result = await provider.generate({
+    model: ref.model,
+    prompt: compiled.rewritten ?? compiled.structured,
+    image: variant.imageUrl,
+    audio: provider.supportsAudio,
+  });
+
+  variant.videoUrl = result.url;
+  variant.usedPrompt = compiled;
+  shot.status = 'video-ready';
+  yield { type: 'variant', shotId, variantId: variant.id, videoUrl: result.url };
+  yield { type: 'status', shotId, status: 'video-ready' };
+}
+
+async function* generateShot(
+  store: ProjectStore,
+  registry: ProviderRegistry,
+  shotId: NodeId,
+  kind: GenKind,
+): AsyncGenerator<GenEvent> {
+  try {
+    if (kind === 'video') {
+      yield* generateVideo(store, registry, shotId);
+    } else {
+      yield* generateImage(store, registry, shotId);
+    }
+  } catch (err) {
+    const location = locateShot(store.get(), shotId);
+    if (location) location.shot.status = 'error';
+    yield { type: 'status', shotId, status: 'error' };
+    yield { type: 'error', shotId, message: (err as Error).message };
+  }
+}
+
+/** Shot ids of a paragraph, in document order. */
+function paragraphShotIds(doc: DocumentNode, paragraphId: NodeId): NodeId[] {
+  const block = doc.children.find((b) => b.id === paragraphId);
+  if (!block || !isParagraph(block)) return [];
+  return block.inlines.filter(isShot).map((s) => s.id);
+}
+
+/** Run a generation request, yielding events. Mutates the document in the store. */
+export async function* runGeneration(
+  store: ProjectStore,
+  registry: ProviderRegistry,
+  req: GenerateRequest,
+): AsyncGenerator<GenEvent> {
+  const shotIds = req.shotId
+    ? [req.shotId]
+    : req.paragraphId
+      ? paragraphShotIds(store.get(), req.paragraphId)
+      : [];
+
+  for (const shotId of shotIds) {
+    yield* generateShot(store, registry, shotId, req.kind);
+  }
+  yield { type: 'done' };
+}
