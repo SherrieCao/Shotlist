@@ -1,0 +1,14 @@
+{
+  "name": "@shotlist/server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Node + Express server: holds keys, proxies providers, orchestrates generation, FFmpeg export. (Scaffold — implemented in build-order step 3.)",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "echo \"server not yet implemented (build-order step 3)\" && exit 0"
+  },
+  "dependencies": {
+    "@shotlist/core": "workspace:*"
+  }
+}
