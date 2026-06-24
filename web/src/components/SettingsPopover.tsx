@@ -76,9 +76,8 @@ function StepRow({ step }: { step: (typeof STEPS)[number] }) {
   const model = ref?.model ?? '';
 
   const keyed = catalog.filter((p) => (p.models[step.modality]?.length ?? 0) > 0 && settings[p.id] === 'set');
-  const options = [{ id: 'mock', name: 'Mock (keyless)' }, ...keyed.map((p) => ({ id: p.id, name: p.name }))];
-  const suggestions =
-    providerId === 'mock' ? ['mock'] : (catalog.find((p) => p.id === providerId)?.models[step.modality] ?? []);
+  const options = keyed.map((p) => ({ id: p.id, name: p.name }));
+  const suggestions = catalog.find((p) => p.id === providerId)?.models[step.modality] ?? [];
 
   return (
     <div className="set-step-row">
@@ -92,8 +91,7 @@ function StepRow({ step }: { step: (typeof STEPS)[number] }) {
               setStepModel(step.key, undefined);
               return;
             }
-            const first =
-              pid === 'mock' ? 'mock' : (catalog.find((p) => p.id === pid)?.models[step.modality]?.[0] ?? '');
+            const first = catalog.find((p) => p.id === pid)?.models[step.modality]?.[0] ?? '';
             setStepModel(step.key, { providerId: pid, model: model || first });
           }}
         >
@@ -109,18 +107,10 @@ function StepRow({ step }: { step: (typeof STEPS)[number] }) {
         </select>
         <input
           list={`models-${step.key}`}
-          placeholder={def.model}
+          placeholder={providerId ? def.model : 'pick a provider first'}
           value={model}
-          onChange={(e) =>
-            setStepModel(
-              step.key,
-              providerId
-                ? { providerId, model: e.target.value }
-                : e.target.value
-                  ? { providerId: 'mock', model: e.target.value }
-                  : undefined,
-            )
-          }
+          disabled={!providerId}
+          onChange={(e) => providerId && setStepModel(step.key, { providerId, model: e.target.value })}
         />
         <datalist id={`models-${step.key}`}>
           {suggestions.map((m) => (
