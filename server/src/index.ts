@@ -14,10 +14,11 @@ import { sampleDocument } from './state/sample.js';
 const host = process.env.HOST ?? '127.0.0.1';
 const port = Number(process.env.PORT ?? 5174);
 
+const secrets = new SecretStore();
 const app = buildApp({
   store: new ProjectStore(sampleDocument()),
-  registry: createProviderRegistry(),
-  secrets: new SecretStore(),
+  registry: createProviderRegistry(secrets),
+  secrets,
 });
 
 app.listen(port, host, () => {

@@ -1,16 +1,18 @@
 /**
- * Provider registration (ARCHITECTURE §5) — the one place developers wire up
- * adapters. The keyless Mock is always registered and used as the fallback.
- *
- * To add a real provider: implement the relevant interface in ./providers/ and
- * register it here (guarded by its key being present). It then resolves
- * automatically wherever the pipeline config names its id.
+ * Provider registration (ARCHITECTURE §5). The keyless Mock is always the
+ * fallback; for each catalog provider that has a key set, a real adapter is
+ * registered. Rebuild this (createProviderRegistry) whenever a key changes so
+ * newly-keyed providers come online.
  */
 
+import { PROVIDER_CATALOG } from './providers/catalog.js';
+import { FalImageProvider } from './providers/fal.js';
 import { MockImageProvider, MockTextProvider, MockVideoProvider } from './providers/mock.js';
+import { OpenAICompatImageProvider, OpenAICompatTextProvider } from './providers/openaiCompat.js';
 import { ProviderRegistry } from './providers/registry.js';
+import type { SecretStore } from './secrets/store.js';
 
-export function createProviderRegistry(): ProviderRegistry {
+export function createProviderRegistry(secrets: SecretStore): ProviderRegistry {
   const mockText = new MockTextProvider();
   const mockImage = new MockImageProvider();
   const mockVideo = new MockVideoProvider();
@@ -20,9 +22,19 @@ export function createProviderRegistry(): ProviderRegistry {
     .registerImage(mockImage)
     .registerVideo(mockVideo);
 
-  // Real adapters register here when their key is configured, e.g.:
-  //   if (secrets.has('flux')) registry.registerImage(new FluxProvider(secrets.get('flux')));
-  // Until then, the default config's gemini/flux/veo ids fall back to Mock.
+  for (const p of PROVIDER_CATALOG) {
+    if (!secrets.has(p.id)) continue;
+    const getKey = () => secrets.get(p.id);
+
+    if (p.text?.kind === 'openai-compat') {
+      registry.registerText(new OpenAICompatTextProvider(p.id, p.text.baseUrl, getKey, p.models.text ?? []));
+    }
+    if (p.image?.kind === 'openai-image') {
+      registry.registerImage(new OpenAICompatImageProvider(p.id, p.image.baseUrl, getKey, p.models.image ?? []));
+    } else if (p.image?.kind === 'fal') {
+      registry.registerImage(new FalImageProvider(getKey, p.models.image ?? []));
+    }
+  }
 
   return registry;
 }

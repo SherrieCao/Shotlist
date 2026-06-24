@@ -4,7 +4,9 @@ import { SecretStore } from '../src/secrets/store.js';
 describe('SecretStore (write-only)', () => {
   it('reports masked status, never values', () => {
     const secrets = new SecretStore();
-    expect(secrets.status()).toEqual({ gemini: 'not set', flux: 'not set', veo: 'not set', runway: 'not set' });
+    const status = secrets.status();
+    expect(status.flux).toBe('not set');
+    expect(status.fal).toBe('not set');
 
     secrets.set('flux', 'sk-secret-value');
     expect(secrets.status().flux).toBe('set');
@@ -12,7 +14,14 @@ describe('SecretStore (write-only)', () => {
     expect(JSON.stringify(secrets.status())).not.toContain('sk-secret-value');
   });
 
-  it('rejects unknown key ids', () => {
-    expect(() => new SecretStore().set('openai', 'x')).toThrow(/unknown key id/);
+  it('accepts catalog provider ids (incl. hosting services)', () => {
+    const secrets = new SecretStore();
+    secrets.set('fal', 'k');
+    secrets.set('together', 'k');
+    expect(secrets.has('fal')).toBe(true);
+  });
+
+  it('rejects ids not in the catalog', () => {
+    expect(() => new SecretStore().set('not-a-provider', 'x')).toThrow(/unknown provider id/);
   });
 });

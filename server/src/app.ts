@@ -16,7 +16,9 @@ import cors from 'cors';
 import express from 'express';
 import { streamSse } from './http/sse.js';
 import { runGeneration, type GenKind } from './orchestrator/generate.js';
+import { PROVIDER_CATALOG } from './providers/catalog.js';
 import type { ProviderRegistry } from './providers/registry.js';
+import { createProviderRegistry } from './providers.config.js';
 import type { SecretStore } from './secrets/store.js';
 import type { ProjectStore } from './state/project.js';
 
@@ -61,6 +63,11 @@ export function buildApp(ctx: AppContext): express.Express {
     res.json(ctx.registry.list());
   });
 
+  // The provider catalog (companies + hosting services) for the settings UI.
+  api.get('/catalog', (_req, res) => {
+    res.json(PROVIDER_CATALOG.map((p) => ({ id: p.id, name: p.name, hosting: p.hosting, models: p.models })));
+  });
+
   api.get('/settings', (_req, res) => {
     res.json(ctx.secrets.status());
   });
@@ -73,6 +80,8 @@ export function buildApp(ctx: AppContext): express.Express {
     }
     try {
       ctx.secrets.set(id, value);
+      // Newly-keyed providers come online: rebuild the registry.
+      ctx.registry = createProviderRegistry(ctx.secrets);
       res.json(ctx.secrets.status());
     } catch (err) {
       res.status(400).json({ error: (err as Error).message });
