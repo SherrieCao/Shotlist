@@ -339,3 +339,9 @@
   transform: scaleX(1.35);
   transform-origin: center;
 }
+
+/* @/# autocomplete hint (reuses .slash-menu / .slash-item) */
+.ref-hint {
+  color: var(--text-faint);
+  font-size: 12px;
+}

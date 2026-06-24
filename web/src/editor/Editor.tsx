@@ -7,6 +7,7 @@ import { coreToTiptap, type PMDoc } from './convert';
 import { Audio } from './extensions/Audio';
 import { Definition } from './extensions/Definition';
 import { ReferenceHighlight } from './extensions/ReferenceHighlight';
+import { RefSuggest } from './extensions/RefSuggest';
 import { Shot } from './extensions/Shot';
 import { Slash } from './slash/Slash';
 
@@ -44,6 +45,7 @@ export function Editor() {
       Audio,
       ReferenceHighlight,
       Slash,
+      RefSuggest,
       // Notion-style gutter handle: hover a block, grab ⠿, drag to reorder.
       GlobalDragHandle.configure({ dragHandleWidth: 24, scrollTreshold: 100 }),
     ],
