@@ -56,6 +56,48 @@ function precedingShotImage(paragraph: ParagraphNode, shotId: NodeId): string | 
   return lastImage;
 }
 
+/** A reference image plus a human label (which definition / role it represents). */
+export interface LabeledImageRef {
+  url: string;
+  label: string;
+}
+
+/** Select reference images for a shot with labels, in priority order, deduped and capped. */
+export function selectLabeledImageRefs(
+  doc: DocumentNode,
+  registry: DefinitionRegistry,
+  shotId: NodeId,
+  options: ImageRefOptions = {},
+): LabeledImageRef[] {
+  const location = locateShot(doc, shotId);
+  if (!location) return [];
+
+  const max = options.maxReferenceImages ?? DEFAULT_MAX_REFERENCE_IMAGES;
+  const refs: LabeledImageRef[] = [];
+
+  for (const def of referencedDefinitions(doc, registry, shotId)) {
+    const url = definitionImageUrl(def);
+    if (url) refs.push({ url, label: `${def.sigil}${def.name} (${def.kind})` });
+  }
+
+  const preceding = precedingShotImage(location.paragraph, shotId);
+  if (preceding) refs.push({ url: preceding, label: 'previous shot (continuity)' });
+
+  if (options.implicitRefs) {
+    for (const url of options.implicitRefs) refs.push({ url, label: 'related reference' });
+  }
+
+  const seen = new Set<string>();
+  const out: LabeledImageRef[] = [];
+  for (const ref of refs) {
+    if (!seen.has(ref.url)) {
+      seen.add(ref.url);
+      out.push(ref);
+    }
+  }
+  return out.slice(0, max);
+}
+
 /** Select the reference image URLs for a shot, in priority order, deduped and capped. */
 export function selectImageRefs(
   doc: DocumentNode,
@@ -63,21 +105,5 @@ export function selectImageRefs(
   shotId: NodeId,
   options: ImageRefOptions = {},
 ): string[] {
-  const location = locateShot(doc, shotId);
-  if (!location) return [];
-
-  const max = options.maxReferenceImages ?? DEFAULT_MAX_REFERENCE_IMAGES;
-  const urls: string[] = [];
-
-  for (const def of referencedDefinitions(doc, registry, shotId)) {
-    const url = definitionImageUrl(def);
-    if (url) urls.push(url);
-  }
-
-  const preceding = precedingShotImage(location.paragraph, shotId);
-  if (preceding) urls.push(preceding);
-
-  if (options.implicitRefs) urls.push(...options.implicitRefs);
-
-  return [...new Set(urls)].slice(0, max);
+  return selectLabeledImageRefs(doc, registry, shotId, options).map((r) => r.url);
 }

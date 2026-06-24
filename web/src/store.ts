@@ -34,6 +34,8 @@ interface AppState {
   generateShot: (shotId: string, kind: 'image' | 'video') => Promise<void>;
   regenerateShot: (shotId: string, kind: 'image' | 'video', feedback?: string) => Promise<void>;
   setActiveVariant: (shotId: string, index: number) => void;
+  setShotMedia: (shotId: string, dataUri: string, kind: 'image' | 'video') => void;
+  setDefinitionVisual: (definitionId: string, dataUri: string) => void;
   generateParagraph: (paragraphId: string, kind: 'image' | 'video') => Promise<void>;
   generateDefinition: (definitionId: string, feedback?: string) => Promise<void>;
   generateAll: (kind: 'image' | 'video') => Promise<void>;
@@ -175,6 +177,31 @@ export const useStore = create<AppState>()((set, get) => {
       mutate((doc) => {
         const shot = findShotInDoc(doc, shotId);
         if (shot && index >= 0 && index < shot.variants.length) shot.activeVariant = index;
+      }),
+
+    setShotMedia: (shotId, dataUri, kind) =>
+      mutate((doc) => {
+        const shot = findShotInDoc(doc, shotId);
+        if (!shot) return;
+        let v = shot.variants[shot.activeVariant];
+        if (!v) {
+          v = { id: `${shotId}-v0` };
+          shot.variants = [v];
+          shot.activeVariant = 0;
+        }
+        if (kind === 'video') {
+          v.videoUrl = dataUri;
+          shot.status = 'video-ready';
+        } else {
+          v.imageUrl = dataUri;
+          shot.status = 'image-ready';
+        }
+      }),
+
+    setDefinitionVisual: (definitionId, dataUri) =>
+      mutate((doc) => {
+        const def = doc.definitions.find((d) => d.id === definitionId);
+        if (def) def.visual = [{ id: `${definitionId}-upload`, imageUrl: dataUri }];
       }),
     generateParagraph: (paragraphId, kind) => runGeneration({ paragraphId, kind }, paragraphId),
     generateDefinition: (definitionId, feedback) =>

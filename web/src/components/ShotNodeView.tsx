@@ -2,25 +2,25 @@ import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from '@tiptap/re
 import { useState } from 'react';
 import { STATUS_LABEL } from '../format';
 import { findShotInDoc, useStore } from '../store';
-import { PreviewPopover } from './PreviewPopover';
+import { ShotPreviewPopover } from './ShotPreviewPopover';
 
 /**
- * A shot line: a small inline preview chip at the start with the prompt text
- * flowing beside it, plus a status dot and hover-revealed generate buttons.
- * Clicking the chip opens the preview popover (regenerate / feedback / variants).
+ * A shot line: a small inline preview chip (first frame) at the start with the
+ * prompt flowing beside it, a status dot, and hover generate buttons. Video is
+ * disabled until a first frame exists. Clicking the chip opens the dual-pane
+ * popover (first frame + video).
  */
 export function ShotNodeView({ node }: NodeViewProps) {
   const shotId = node.attrs.shotId as string;
   const shot = useStore((s) => findShotInDoc(s.doc, shotId));
   const generateShot = useStore((s) => s.generateShot);
-  const regenerateShot = useStore((s) => s.regenerateShot);
-  const setActiveVariant = useStore((s) => s.setActiveVariant);
   const busy = useStore((s) => s.busy[shotId] ?? false);
 
   const [open, setOpen] = useState(false);
 
   const variant = shot?.variants[shot.activeVariant];
   const preview = variant?.imageUrl;
+  const hasVideo = Boolean(variant?.videoUrl);
   const status = shot?.status ?? 'idle';
 
   return (
@@ -35,6 +35,7 @@ export function ShotNodeView({ node }: NodeViewProps) {
         }}
       >
         {preview ? <img src={preview} alt="shot preview" /> : <span className="shot-chip-empty">▦</span>}
+        {hasVideo && <span className="shot-play">▶</span>}
         <span className="shot-dot" />
       </span>
 
@@ -51,7 +52,8 @@ export function ShotNodeView({ node }: NodeViewProps) {
           Image
         </button>
         <button
-          disabled={busy}
+          disabled={busy || !preview}
+          title={preview ? '' : 'Generate the first frame (Image) first'}
           onMouseDown={(e) => {
             e.preventDefault();
             void generateShot(shotId, 'video');
@@ -61,20 +63,7 @@ export function ShotNodeView({ node }: NodeViewProps) {
         </button>
       </span>
 
-      {open && (
-        <PreviewPopover
-          imageUrl={preview}
-          busy={busy}
-          variants={
-            shot
-              ? { count: shot.variants.length, active: shot.activeVariant, onSelect: (i) => setActiveVariant(shotId, i) }
-              : undefined
-          }
-          onRegenerate={() => void regenerateShot(shotId, 'image')}
-          onFeedback={(text) => void regenerateShot(shotId, 'image', text)}
-          onClose={() => setOpen(false)}
-        />
-      )}
+      {open && <ShotPreviewPopover shotId={shotId} onClose={() => setOpen(false)} />}
     </NodeViewWrapper>
   );
 }

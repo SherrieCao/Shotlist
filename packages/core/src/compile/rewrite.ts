@@ -28,6 +28,7 @@ export const IMAGE_REWRITER_SYSTEM = `You are a prompt engineer for a text-to-im
 Rules:
 - Use only what DESCRIPTION and DEFINITIONS provide. Stay faithful to every referenced definition's appearance, setting, and style.
 - Resolve each @reference and #reference into concrete visual detail. Do not leave @ or # tokens in the output.
+- If a REFERENCES list is given, those numbered images are supplied to the model as visual references in that order — write the scene so each is used (e.g. the character from reference 1, in the setting from reference 2).
 - Be visually specific and free of contradictions. Treat #camera and #composition as framing cues.
 - If a subject's setting is unspecified, place it on a plain, uncluttered background.
 - Output ONLY the description — no preamble, no list, no quotes.`;
@@ -37,6 +38,7 @@ export const VIDEO_REWRITER_SYSTEM = `You are a prompt engineer for a text-to-vi
 
 Rules:
 - Stay faithful to every referenced definition. Resolve @ and # tokens into concrete detail; do not leave tokens in the output.
+- If a REFERENCES list is given, those numbered images are supplied as visual references in that order — write the shot so each is used (e.g. the character from reference 1 in the setting from reference 2).
 - Describe, in order: the opening framing, the main action/motion during the clip, and the ending frame (for continuity with the next shot).
 - Apply cinematography for #camera and #composition cues (pan, dolly, push-in, etc.).
 - Include audio ONLY when given as an explicit [bracketed] cue. Otherwise instruct the model to avoid background music, speech, and on-screen text.

@@ -11,7 +11,7 @@
 import type { DocumentNode, NodeId } from '../ast/types.js';
 import { DefinitionRegistry } from '../definitions/registry.js';
 import { locateShot } from '../resolve/references.js';
-import { selectImageRefs } from '../resolve/imageRefs.js';
+import { selectLabeledImageRefs } from '../resolve/imageRefs.js';
 import type { CompiledPrompt } from './types.js';
 import { buildStructuredPrompt } from './structured.js';
 import { rewritePrompt, type RewriteTarget, type TextCompletionFn } from './rewrite.js';
@@ -39,12 +39,19 @@ export async function compileShot(
   if (!location) throw new Error(`shot not found: ${shotId}`);
 
   const registry = new DefinitionRegistry(doc.definitions);
-  let structured = buildStructuredPrompt(doc, registry, shotId);
-  if (options.feedback) structured = `${structured}\nFEEDBACK: ${options.feedback}`;
-  const imageRefs = selectImageRefs(doc, registry, shotId, {
+  const labeled = selectLabeledImageRefs(doc, registry, shotId, {
     maxReferenceImages: options.maxReferenceImages,
     implicitRefs: options.implicitRefs,
   });
+  const imageRefs = labeled.map((r) => r.url);
+
+  let structured = buildStructuredPrompt(doc, registry, shotId);
+  if (labeled.length > 0) {
+    structured += `\nREFERENCES (images provided to the model, in order):\n${labeled
+      .map((r, i) => `${i + 1}. ${r.label}`)
+      .join('\n')}`;
+  }
+  if (options.feedback) structured = `${structured}\nFEEDBACK: ${options.feedback}`;
 
   const result: CompiledPrompt = {
     user: location.shot.promptText,

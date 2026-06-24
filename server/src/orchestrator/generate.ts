@@ -138,12 +138,11 @@ async function* generateVideo(
   }
   const shot = location.shot;
 
-  // A regenerate ('add') starts a fresh variant; otherwise reuse the active one.
-  if (opts.variantMode === 'add') addVariant(shot);
-
-  // Video needs a first frame: generate the image first if missing.
+  // Video animates an existing first frame — require one (the UI disables the
+  // Video action until an image exists). We don't silently generate it here.
   if (!activeVariant(shot).imageUrl) {
-    yield* generateImage(store, registry, shotId, { feedback: opts.feedback });
+    yield { type: 'error', shotId, message: 'generate the first frame (image) before the video' };
+    return;
   }
 
   shot.status = 'generating-video';

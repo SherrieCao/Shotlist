@@ -23,6 +23,7 @@ export function DefinitionNodeView({ node, updateAttributes }: NodeViewProps) {
 
   const def = useStore((s) => s.doc?.definitions.find((d) => d.id === definitionId));
   const generateDefinition = useStore((s) => s.generateDefinition);
+  const setDefinitionVisual = useStore((s) => s.setDefinitionVisual);
   const busy = useStore((s) => s.busy[definitionId] ?? false);
   const preview = def?.visual?.find((v) => v.imageUrl)?.imageUrl;
 
@@ -84,30 +85,34 @@ export function DefinitionNodeView({ node, updateAttributes }: NodeViewProps) {
         =
       </span>
 
-      <span className="def-preview" contentEditable={false}>
-        <button
-          className="def-preview-btn"
-          onMouseDown={(e) => {
-            e.preventDefault();
-            setPreviewOpen((v) => !v);
-          }}
-        >
-          {preview ? (
-            <img src={preview} alt="definition preview" />
-          ) : (
-            <span className="def-preview-add">{busy ? '…' : '+ preview'}</span>
+      {/* Visual preview only for @mentions (nouns). #hashtags are text-only qualities. */}
+      {sigil === '@' && (
+        <span className="def-preview" contentEditable={false}>
+          <button
+            className="def-preview-btn"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              setPreviewOpen((v) => !v);
+            }}
+          >
+            {preview ? (
+              <img src={preview} alt="definition preview" />
+            ) : (
+              <span className="def-preview-add">{busy ? '…' : '+ preview'}</span>
+            )}
+          </button>
+          {previewOpen && (
+            <PreviewPopover
+              imageUrl={preview}
+              busy={busy}
+              onRegenerate={() => void generateDefinition(definitionId)}
+              onFeedback={(text) => void generateDefinition(definitionId, text)}
+              onUpload={(uri) => setDefinitionVisual(definitionId, uri)}
+              onClose={() => setPreviewOpen(false)}
+            />
           )}
-        </button>
-        {previewOpen && (
-          <PreviewPopover
-            imageUrl={preview}
-            busy={busy}
-            onRegenerate={() => void generateDefinition(definitionId)}
-            onFeedback={(text) => void generateDefinition(definitionId, text)}
-            onClose={() => setPreviewOpen(false)}
-          />
-        )}
-      </span>
+        </span>
+      )}
 
       <NodeViewContent className="def-desc" as="span" />
     </NodeViewWrapper>

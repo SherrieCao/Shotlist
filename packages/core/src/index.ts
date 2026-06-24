@@ -68,8 +68,8 @@ export {
   resolveShotReferences,
   referencedDefinitions,
 } from './resolve/references.js';
-export type { ImageRefOptions } from './resolve/imageRefs.js';
-export { selectImageRefs } from './resolve/imageRefs.js';
+export type { ImageRefOptions, LabeledImageRef } from './resolve/imageRefs.js';
+export { selectImageRefs, selectLabeledImageRefs } from './resolve/imageRefs.js';
 
 // --- Pipeline config (§6) ---
 export type { StepModelRef, PipelineStep, PipelineConfig } from './config/types.js';

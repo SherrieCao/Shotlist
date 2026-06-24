@@ -27,13 +27,18 @@ describe('runGeneration', () => {
     expect(shot?.variants[0]?.usedPrompt?.structured).toContain('@corgi');
   });
 
-  it('staging video also produces the image first', async () => {
+  it('video requires a first frame, then animates it', async () => {
     const store = new ProjectStore(sampleDocument());
     const registry = createProviderRegistry(new SecretStore());
-    const events = await collect(runGeneration(store, registry, { shotId: 'shot-1', kind: 'video' }));
 
-    const statuses = events.filter((e) => e.type === 'status').map((e) => (e as { status: string }).status);
-    expect(statuses).toContain('generating-image');
+    // Video before any image → error (no silent first-frame generation).
+    const noImage = await collect(runGeneration(store, registry, { shotId: 'shot-1', kind: 'video' }));
+    expect(noImage.some((e) => e.type === 'error')).toBe(true);
+
+    // Generate the first frame, then video works.
+    await collect(runGeneration(store, registry, { shotId: 'shot-1', kind: 'image' }));
+    const withImage = await collect(runGeneration(store, registry, { shotId: 'shot-1', kind: 'video' }));
+    const statuses = withImage.filter((e) => e.type === 'status').map((e) => (e as { status: string }).status);
     expect(statuses).toContain('generating-video');
     expect(statuses).toContain('video-ready');
 
