@@ -22,6 +22,7 @@ const STEP_KEY: Record<PipelineStep, keyof PipelineConfig> = {
   'rewrite-image': 'rewriteImage',
   'rewrite-video': 'rewriteVideo',
   image: 'image',
+  'image-edit': 'imageEdit',
   video: 'video',
 };
 
@@ -70,6 +71,7 @@ export function resolvePipelineConfig(
     rewriteImage: resolveModel(doc, shotId, 'rewrite-image'),
     rewriteVideo: resolveModel(doc, shotId, 'rewrite-video'),
     image: resolveModel(doc, shotId, 'image'),
+    imageEdit: resolveModel(doc, shotId, 'image-edit'),
     video: resolveModel(doc, shotId, 'video'),
   };
 }

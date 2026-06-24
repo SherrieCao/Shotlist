@@ -80,7 +80,7 @@ const STATUSES = [
   'error',
 ] as const satisfies readonly ShotStatus[];
 const AUDIO_KINDS = ['speech', 'music', 'sfx'] as const satisfies readonly AudioKind[];
-const STEP_KEYS = ['agent', 'rewriteImage', 'rewriteVideo', 'image', 'video'] as const;
+const STEP_KEYS = ['agent', 'rewriteImage', 'rewriteVideo', 'image', 'imageEdit', 'video'] as const;
 
 function validateStepModelRef(v: unknown, path: string): StepModelRef {
   const o = asObject(v, path);

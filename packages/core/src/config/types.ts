@@ -21,6 +21,7 @@ export type PipelineStep =
   | 'rewrite-image'
   | 'rewrite-video'
   | 'image'
+  | 'image-edit'
   | 'video';
 
 /**
@@ -32,7 +33,10 @@ export interface PipelineConfig {
   agent?: StepModelRef;
   rewriteImage?: StepModelRef;
   rewriteVideo?: StepModelRef;
+  /** Text-to-image: generating a frame with no reference image. */
   image?: StepModelRef;
+  /** Image-to-image: generating a frame when a reference image is provided. */
+  imageEdit?: StepModelRef;
   video?: StepModelRef;
 }
 
@@ -45,7 +49,8 @@ export const BUILTIN_DEFAULTS: Required<PipelineConfig> = {
   agent: { providerId: 'gemini', model: 'gemini-2.5-flash' },
   rewriteImage: { providerId: 'gemini', model: 'gemini-2.5-flash' },
   rewriteVideo: { providerId: 'gemini', model: 'gemini-2.5-flash' },
-  image: { providerId: 'flux', model: 'flux-kontext-pro' },
+  image: { providerId: 'flux', model: 'flux-1.1-pro' },
+  imageEdit: { providerId: 'flux', model: 'flux-kontext-pro' },
   video: { providerId: 'veo', model: 'veo-3-fast' },
 };
 

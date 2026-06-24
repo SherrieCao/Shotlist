@@ -42,7 +42,7 @@ describe('resolveModel precedence', () => {
   it('falls back to the built-in default', () => {
     expect(resolveModel(doc({}), 'shot-1', 'image')).toEqual({
       providerId: 'flux',
-      model: 'flux-kontext-pro',
+      model: 'flux-1.1-pro',
     });
   });
 

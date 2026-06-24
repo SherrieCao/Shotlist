@@ -40,6 +40,7 @@ export function shotFingerprint(doc: DocumentNode, shotId: NodeId): string {
     rewriteImage: resolveModel(doc, shotId, 'rewrite-image'),
     rewriteVideo: resolveModel(doc, shotId, 'rewrite-video'),
     image: resolveModel(doc, shotId, 'image'),
+    imageEdit: resolveModel(doc, shotId, 'image-edit'),
     video: resolveModel(doc, shotId, 'video'),
   };
   return JSON.stringify({ structured, models });

@@ -104,7 +104,8 @@ describe('AST guards', () => {
 describe('built-in config defaults', () => {
   it('matches the paper defaults', () => {
     expect(BUILTIN_DEFAULTS.agent.model).toBe('gemini-2.5-flash');
-    expect(BUILTIN_DEFAULTS.image).toEqual({ providerId: 'flux', model: 'flux-kontext-pro' });
+    expect(BUILTIN_DEFAULTS.image).toEqual({ providerId: 'flux', model: 'flux-1.1-pro' });
+    expect(BUILTIN_DEFAULTS.imageEdit).toEqual({ providerId: 'flux', model: 'flux-kontext-pro' });
     expect(BUILTIN_DEFAULTS.video).toEqual({ providerId: 'veo', model: 'veo-3-fast' });
   });
 

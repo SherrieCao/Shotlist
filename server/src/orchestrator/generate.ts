@@ -102,18 +102,21 @@ async function* generateImage(
   shot.status = 'generating-image';
   yield { type: 'status', shotId, status: 'generating-image' };
 
-  const ref = resolveModel(doc, shotId, 'image');
-  const provider = registry.image(ref.providerId);
+  // Compile first to discover whether this shot has reference images, then pick
+  // the text-to-image vs image-to-image model accordingly.
   const compiled = await compileShot(doc, shotId, {
     rewrite: rewriteFn(registry, doc, shotId, 'image'),
     target: 'image',
-    maxReferenceImages: provider.maxReferenceImages,
+    maxReferenceImages: 4,
     feedback: opts.feedback,
   });
+  const hasRefs = compiled.imageRefs.length > 0;
+  const ref = resolveModel(doc, shotId, hasRefs ? 'image-edit' : 'image');
+  const provider = registry.image(ref.providerId);
   const result = await provider.generate({
     model: ref.model,
     prompt: compiled.rewritten ?? compiled.structured,
-    referenceImages: compiled.imageRefs,
+    referenceImages: compiled.imageRefs.slice(0, provider.maxReferenceImages),
   });
 
   const variant = targetVariant(shot, opts.variantMode);

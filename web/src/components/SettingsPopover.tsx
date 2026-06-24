@@ -6,7 +6,8 @@ const STEPS: { key: keyof PipelineConfig; label: string; modality: 'text' | 'ima
   { key: 'agent', label: 'Agent', modality: 'text' },
   { key: 'rewriteImage', label: 'Image prompt rewrite', modality: 'text' },
   { key: 'rewriteVideo', label: 'Video prompt rewrite', modality: 'text' },
-  { key: 'image', label: 'Image generation', modality: 'image' },
+  { key: 'image', label: 'Image · text→image', modality: 'image' },
+  { key: 'imageEdit', label: 'Image · with reference', modality: 'image' },
   { key: 'video', label: 'Video generation', modality: 'video' },
 ];
 
