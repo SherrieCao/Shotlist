@@ -1,4 +1,5 @@
 import { Extension } from '@tiptap/core';
+import { PluginKey } from '@tiptap/pm/state';
 import { ReactRenderer } from '@tiptap/react';
 import Suggestion from '@tiptap/suggestion';
 import { RefSuggestList, type RefItem, type RefSuggestHandle } from '../../components/RefSuggestList';
@@ -36,6 +37,7 @@ export const RefSuggest = Extension.create({
     const make = (sigil: '@' | '#') =>
       Suggestion<RefItem>({
         editor,
+        pluginKey: new PluginKey(sigil === '@' ? 'mentionSuggest' : 'hashtagSuggest'),
         char: sigil,
         items: ({ query }) => buildItems(sigil, query),
         command: ({ editor: ed, range, props }) => {

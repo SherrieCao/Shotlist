@@ -1,4 +1,5 @@
 import { Extension } from '@tiptap/core';
+import { PluginKey } from '@tiptap/pm/state';
 import { ReactRenderer } from '@tiptap/react';
 import Suggestion from '@tiptap/suggestion';
 import { SlashMenuList, type SlashMenuListHandle } from '../../components/SlashMenuList';
@@ -12,6 +13,7 @@ export const Slash = Extension.create({
     return [
       Suggestion<SlashItem>({
         editor: this.editor,
+        pluginKey: new PluginKey('slashSuggestion'),
         char: '/',
         command: ({ editor, range, props }) => props.run(editor, range),
         items: ({ query }) => filterSlashItems(query),
