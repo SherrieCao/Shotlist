@@ -6,7 +6,7 @@
  */
 
 import { PROVIDER_CATALOG } from './providers/catalog.js';
-import { FalImageProvider } from './providers/fal.js';
+import { FalImageProvider, FalVideoProvider } from './providers/fal.js';
 import { MockImageProvider, MockTextProvider, MockVideoProvider } from './providers/mock.js';
 import { OpenAICompatImageProvider, OpenAICompatTextProvider } from './providers/openaiCompat.js';
 import { ProviderRegistry } from './providers/registry.js';
@@ -33,6 +33,9 @@ export function createProviderRegistry(secrets: SecretStore): ProviderRegistry {
       registry.registerImage(new OpenAICompatImageProvider(p.id, p.image.baseUrl, getKey, p.models.image ?? []));
     } else if (p.image?.kind === 'fal') {
       registry.registerImage(new FalImageProvider(getKey, p.models.image ?? []));
+    }
+    if (p.video?.kind === 'fal') {
+      registry.registerVideo(new FalVideoProvider(getKey, p.models.video ?? []));
     }
   }
 

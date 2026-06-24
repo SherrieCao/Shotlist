@@ -14,6 +14,7 @@ import type { Modality } from './types.js';
 
 export type TextAdapter = { kind: 'openai-compat'; baseUrl: string };
 export type ImageAdapter = { kind: 'openai-image'; baseUrl: string } | { kind: 'fal' };
+export type VideoAdapter = { kind: 'fal' };
 
 export interface CatalogProvider {
   id: string;
@@ -26,6 +27,7 @@ export interface CatalogProvider {
   envVar?: string;
   text?: TextAdapter;
   image?: ImageAdapter;
+  video?: VideoAdapter;
 }
 
 export const PROVIDER_CATALOG: CatalogProvider[] = [
@@ -86,9 +88,10 @@ export const PROVIDER_CATALOG: CatalogProvider[] = [
       // image-EDITING model: it needs an input image, so it only works on
       // regenerate when a reference frame exists.
       image: ['fal-ai/flux/schnell', 'fal-ai/flux/dev', 'fal-ai/flux-pro/v1.1', 'fal-ai/flux-pro/kontext'],
-      video: ['fal-ai/veo3', 'fal-ai/kling-video/v2/master/text-to-video'],
+      video: ['fal-ai/veo3', 'fal-ai/kling-video/v2/master/text-to-video', 'fal-ai/minimax/hailuo-02/standard/image-to-video'],
     },
     image: { kind: 'fal' },
+    video: { kind: 'fal' },
   },
   {
     id: 'together',

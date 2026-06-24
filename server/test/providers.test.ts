@@ -50,8 +50,10 @@ describe('ProviderRegistry', () => {
     const secrets = new SecretStore();
     secrets.set('fal', 'test-key');
     const registry = createProviderRegistry(secrets);
-    expect(registry.image('fal').id).toBe('fal'); // real adapter, not mock
+    expect(registry.image('fal').id).toBe('fal'); // real image adapter, not mock
+    expect(registry.video('fal').id).toBe('fal'); // real video adapter, not mock
     expect(registry.has('image', 'fal')).toBe(true);
+    expect(registry.has('video', 'fal')).toBe(true);
   });
 
   it('resolves registered providers by id', () => {
