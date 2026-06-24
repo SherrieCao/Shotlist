@@ -1,8 +1,8 @@
 /** App state. The document is the source of truth (shotlist-design rule 3). */
 
-import type { DocumentNode, ShotInline, ShotStatus } from '@shotlist/core';
+import type { DocumentNode, PipelineConfig, ShotInline, ShotStatus, StepModelRef } from '@shotlist/core';
 import { create } from 'zustand';
-import { api, type GenEvent, type ProviderInfo, type SettingsStatus } from './api';
+import { api, type CatalogProvider, type GenEvent, type ProviderInfo, type SettingsStatus } from './api';
 import { tiptapToCore, type PMDoc } from './editor/convert';
 
 export interface AgentMessage {
@@ -18,9 +18,13 @@ const AGENT_GREETING: AgentMessage = {
 interface AppState {
   doc: DocumentNode | null;
   providers: ProviderInfo[];
+  catalog: CatalogProvider[];
   settings: SettingsStatus;
   busy: Record<string, boolean>;
   loaded: boolean;
+  settingsOpen: boolean;
+  playerOpen: boolean;
+  showCost: boolean;
 
   load: () => Promise<void>;
 
@@ -35,6 +39,12 @@ interface AppState {
   generateAll: (kind: 'image' | 'video') => Promise<void>;
 
   setKey: (id: string, value: string) => Promise<void>;
+  toggleSettings: () => void;
+  togglePlayer: () => void;
+  toggleCost: () => void;
+  setStepModel: (key: keyof PipelineConfig, ref: StepModelRef | undefined) => void;
+  newProject: () => void;
+  importProject: (doc: DocumentNode) => void;
 
   agentOpen: boolean;
   agentMessages: AgentMessage[];
@@ -132,19 +142,24 @@ export const useStore = create<AppState>()((set, get) => {
   return {
     doc: null,
     providers: [],
+    catalog: [],
     settings: {},
     busy: {},
     loaded: false,
+    settingsOpen: false,
+    playerOpen: false,
+    showCost: false,
     agentOpen: true,
     agentMessages: [AGENT_GREETING],
 
     async load() {
-      const [doc, providers, settings] = await Promise.all([
+      const [doc, providers, catalog, settings] = await Promise.all([
         api.fetchProject(),
         api.fetchProviders().catch(() => []),
+        api.fetchCatalog().catch(() => []),
         api.fetchSettings().catch(() => ({})),
       ]);
-      set({ doc, providers, settings, loaded: true });
+      set({ doc, providers, catalog, settings, loaded: true });
     },
 
     syncFromEditor: (pm) => {
@@ -179,6 +194,29 @@ export const useStore = create<AppState>()((set, get) => {
       const settings = await api.setKey(id, value);
       set({ settings });
     },
+
+    toggleSettings: () => set((s) => ({ settingsOpen: !s.settingsOpen })),
+    togglePlayer: () => set((s) => ({ playerOpen: !s.playerOpen })),
+    toggleCost: () => set((s) => ({ showCost: !s.showCost })),
+
+    setStepModel: (key, ref) =>
+      mutate((doc) => {
+        if (ref) doc.pipelineConfig[key] = ref;
+        else delete doc.pipelineConfig[key];
+      }),
+
+    newProject: () => {
+      const now = new Date().toISOString();
+      setDoc({
+        id: `doc-${crypto.randomUUID().slice(0, 8)}`,
+        pipelineConfig: {},
+        definitions: [],
+        children: [{ type: 'paragraph', id: 'p-0', inlines: [] }],
+        meta: { title: 'Untitled', createdAt: now, updatedAt: now },
+      });
+    },
+
+    importProject: (doc) => setDoc(doc),
 
     toggleAgent: () => set((s) => ({ agentOpen: !s.agentOpen })),
 

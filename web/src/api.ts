@@ -8,6 +8,13 @@ export interface ProviderInfo {
   models: string[];
 }
 
+export interface CatalogProvider {
+  id: string;
+  name: string;
+  hosting: boolean;
+  models: Partial<Record<'text' | 'image' | 'video', string[]>>;
+}
+
 export type SettingsStatus = Record<string, 'set' | 'not set'>;
 
 export interface GenEvent {
@@ -46,6 +53,8 @@ export const api = {
     }).then(json<{ ok: true }>),
 
   fetchProviders: () => fetch('/api/providers').then(json<ProviderInfo[]>),
+
+  fetchCatalog: () => fetch('/api/catalog').then(json<CatalogProvider[]>),
 
   fetchSettings: () => fetch('/api/settings').then(json<SettingsStatus>),
 

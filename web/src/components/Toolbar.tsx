@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useStore } from '../store';
 
 const svgProps = {
@@ -46,23 +47,39 @@ function ChatIcon() {
 export function Toolbar() {
   const agentOpen = useStore((s) => s.agentOpen);
   const toggleAgent = useStore((s) => s.toggleAgent);
+  const togglePlayer = useStore((s) => s.togglePlayer);
+  const toggleSettings = useStore((s) => s.toggleSettings);
+  const [downloadOpen, setDownloadOpen] = useState(false);
 
   return (
     <div className="toolbar">
-      <button className="icon-btn" title="Preview player — coming next" disabled>
+      <button className="icon-btn" title="Preview player" onClick={togglePlayer}>
         <PlayIcon />
       </button>
-      <a className="icon-btn" href="/api/export/json" title="Download project JSON">
-        <DownloadIcon />
-      </a>
-      <button className="icon-btn" title="Settings — coming next" disabled>
+
+      <span className="download-wrap">
+        <button className="icon-btn" title="Download" onClick={() => setDownloadOpen((v) => !v)}>
+          <DownloadIcon />
+        </button>
+        {downloadOpen && (
+          <span className="download-menu" onMouseLeave={() => setDownloadOpen(false)}>
+            <a href="/api/export/json" onClick={() => setDownloadOpen(false)}>
+              JSON project
+            </a>
+            <button disabled title="Needs FFmpeg export (later)">
+              Video (soon)
+            </button>
+            <button disabled title="Needs FFmpeg export (later)">
+              Clips zip (soon)
+            </button>
+          </span>
+        )}
+      </span>
+
+      <button className="icon-btn" title="Settings" onClick={toggleSettings}>
         <SlidersIcon />
       </button>
-      <button
-        className={`icon-btn ${agentOpen ? 'active' : ''}`}
-        title="Agent"
-        onClick={toggleAgent}
-      >
+      <button className={`icon-btn ${agentOpen ? 'active' : ''}`} title="Agent" onClick={toggleAgent}>
         <ChatIcon />
       </button>
     </div>
