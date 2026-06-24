@@ -13,6 +13,7 @@ export type SettingsStatus = Record<string, 'set' | 'not set'>;
 export interface GenEvent {
   type?: 'status' | 'variant' | 'error' | 'done';
   shotId?: string;
+  definitionId?: string;
   status?: string;
   variantId?: string;
   imageUrl?: string;
@@ -23,6 +24,7 @@ export interface GenEvent {
 export interface GenerateRequest {
   shotId?: string;
   paragraphId?: string;
+  definitionId?: string;
   kind: 'image' | 'video';
 }
 

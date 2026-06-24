@@ -3,9 +3,10 @@ import { STATUS_LABEL } from '../format';
 import { findShotInDoc, useStore } from '../store';
 
 /**
- * Inline shot: thumbnail + the editable prompt sentence beside it, with a status
- * dot and hover-revealed generate buttons. Variants/status come from the store
- * (by shotId); the promptText is the node's editable content (NodeViewContent).
+ * A shot line: a small inline preview chip at the start with the prompt text
+ * flowing beside it, plus a status dot and hover-revealed generate buttons.
+ * Variants/status come from the store (by shotId); the promptText is the node's
+ * editable content (NodeViewContent).
  */
 export function ShotNodeView({ node }: NodeViewProps) {
   const shotId = node.attrs.shotId as string;
@@ -18,39 +19,32 @@ export function ShotNodeView({ node }: NodeViewProps) {
   const status = shot?.status ?? 'idle';
 
   return (
-    <NodeViewWrapper className="shot-block" data-shot-id={shotId}>
-      <div className="shot-thumb" contentEditable={false}>
-        {preview ? <img src={preview} alt="shot preview" /> : <span className="shot-thumb-empty">shot</span>}
-      </div>
-      <div className="shot-main">
-        <NodeViewContent className="shot-prompt" />
-        <div className="shot-meta" contentEditable={false}>
-          <span className={`status ${status}`}>
-            <span className="dot" />
-            {STATUS_LABEL[status]}
-          </span>
-          <span className="shot-actions">
-            <button
-              disabled={busy}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                void generateShot(shotId, 'image');
-              }}
-            >
-              Image
-            </button>
-            <button
-              disabled={busy}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                void generateShot(shotId, 'video');
-              }}
-            >
-              Video
-            </button>
-          </span>
-        </div>
-      </div>
+    <NodeViewWrapper className={`shot-line ${status}`} data-shot-id={shotId}>
+      <span className="shot-chip" contentEditable={false} title={STATUS_LABEL[status]}>
+        {preview ? <img src={preview} alt="shot preview" /> : <span className="shot-chip-empty">▦</span>}
+        <span className="shot-dot" />
+      </span>
+      <NodeViewContent className="shot-text" as="span" />
+      <span className="shot-tools" contentEditable={false}>
+        <button
+          disabled={busy}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            void generateShot(shotId, 'image');
+          }}
+        >
+          Image
+        </button>
+        <button
+          disabled={busy}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            void generateShot(shotId, 'video');
+          }}
+        >
+          Video
+        </button>
+      </span>
     </NodeViewWrapper>
   );
 }

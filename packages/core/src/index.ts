@@ -16,6 +16,7 @@ export type {
   HeadingLevel,
   HeadingNode,
   ParagraphNode,
+  DefinitionBlock,
   Inline,
   TextRun,
   RefInline,
@@ -29,6 +30,7 @@ export type {
 export {
   isHeading,
   isParagraph,
+  isDefinitionBlock,
   isTextRun,
   isRefInline,
   isShot,

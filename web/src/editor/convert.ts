@@ -2,19 +2,27 @@
  * Convert between the core DocumentNode and TipTap/ProseMirror JSON.
  *
  * The document is the source of truth: ProseMirror owns structure + prose + each
- * shot's promptText; the store owns variants/status. Shots are rendered as
- * block nodes (thumbnail + the sentence beside it), so a core paragraph that
- * holds an inline shot is split into prose paragraph(s) + shot block(s).
- * Definitions are NOT in the editor doc (rendered as chips); they are carried
- * through unchanged from the previous document.
+ * shot's promptText + each definition's editable fields; the store owns
+ * variants/status + definition visuals. Shots and definitions are block nodes
+ * (so they can interleave and reorder), so a core paragraph holding an inline
+ * shot is split into prose paragraph(s) + shot block(s).
+ *
+ * Definitions live in `doc.definitions` (the registry data); a `DefinitionBlock`
+ * in `children` records each one's position. This converter keeps the array and
+ * the blocks in correspondence and falls back to rendering any block-less
+ * definitions at the top (legacy/imported docs).
  */
 
 import type {
   AudioKind,
   BlockNode,
+  Definition,
+  DefinitionScope,
   DocumentNode,
+  HashtagKind,
   HeadingLevel,
   Inline,
+  MentionKind,
   ShotInline,
 } from '@shotlist/core';
 
@@ -31,12 +39,14 @@ export interface PMDoc {
 }
 
 const AUDIO_KINDS: AudioKind[] = ['speech', 'music', 'sfx'];
+const MENTION_KINDS: MentionKind[] = ['character', 'scene', 'ingredient', 'frame'];
+const HASHTAG_KINDS: HashtagKind[] = ['style', 'camera', 'composition', 'ambience'];
+const SCOPES: DefinitionScope[] = ['global', 'heading', 'local'];
 
 function textNode(text: string): PMNode {
   return { type: 'text', text };
 }
 
-/** All text contained in a node (recursively), ignoring atom nodes like audio. */
 function pmText(node: PMNode): string {
   if (node.text !== undefined) return node.text;
   return (node.content ?? []).map(pmText).join('');
@@ -50,7 +60,48 @@ function audioKindOf(value: unknown): AudioKind {
   return AUDIO_KINDS.includes(value as AudioKind) ? (value as AudioKind) : 'sfx';
 }
 
+function scopeOf(value: unknown, fallback: DefinitionScope): DefinitionScope {
+  return SCOPES.includes(value as DefinitionScope) ? (value as DefinitionScope) : fallback;
+}
+
+/** Build a valid Definition from a definition node's attrs + content. */
+function nodeToDefinition(node: PMNode, prev: Definition | undefined): Definition {
+  const definitionId = node.attrs?.definitionId ? String(node.attrs.definitionId) : `def-${Math.abs(hash(pmText(node)))}`;
+  const name = String(node.attrs?.name ?? prev?.name ?? '');
+  const description = pmText(node) || prev?.description || '';
+  const scope = scopeOf(node.attrs?.scope, prev?.scope ?? 'global');
+  const base = {
+    id: definitionId,
+    name,
+    description,
+    scope,
+    ...(prev?.visual ? { visual: prev.visual } : {}),
+    ...(prev?.scopeHeadingId ? { scopeHeadingId: prev.scopeHeadingId } : {}),
+  };
+  if (node.attrs?.sigil === '#') {
+    const kind = HASHTAG_KINDS.includes(node.attrs?.kind as HashtagKind) ? (node.attrs.kind as HashtagKind) : 'style';
+    return { ...base, sigil: '#', kind };
+  }
+  const kind = MENTION_KINDS.includes(node.attrs?.kind as MentionKind) ? (node.attrs?.kind as MentionKind) : 'character';
+  return { ...base, sigil: '@', kind };
+}
+
+// Tiny stable string hash for fallback ids (no Date/random).
+function hash(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
+  return h;
+}
+
 // --- core → tiptap --------------------------------------------------------
+
+function definitionToPM(def: Definition): PMNode {
+  return {
+    type: 'definition',
+    attrs: { definitionId: def.id, sigil: def.sigil, kind: def.kind, name: def.name, scope: def.scope },
+    content: def.description ? [textNode(def.description)] : [],
+  };
+}
 
 function inlineToPM(inline: Exclude<Inline, ShotInline>): PMNode | null {
   switch (inline.type) {
@@ -71,9 +122,19 @@ function shotToPM(shot: ShotInline): PMNode {
   };
 }
 
-/** Convert a core document to ProseMirror JSON for the editor. */
 export function coreToTiptap(doc: DocumentNode): PMDoc {
+  const defById = new Map(doc.definitions.map((d) => [d.id, d]));
+  const referenced = new Set<string>();
+  for (const block of doc.children) {
+    if (block.type === 'definition') referenced.add(block.definitionId);
+  }
+
   const content: PMNode[] = [];
+
+  // Fallback: definitions without a positional block render at the top.
+  for (const def of doc.definitions) {
+    if (!referenced.has(def.id)) content.push(definitionToPM(def));
+  }
 
   for (const block of doc.children) {
     if (block.type === 'heading') {
@@ -82,25 +143,26 @@ export function coreToTiptap(doc: DocumentNode): PMDoc {
         attrs: { level: block.level },
         ...(block.text ? { content: [textNode(block.text)] } : {}),
       });
-      continue;
-    }
-
-    let run: PMNode[] = [];
-    const flush = () => {
-      if (run.length) content.push({ type: 'paragraph', content: run });
-      run = [];
-    };
-
-    for (const inline of block.inlines) {
-      if (inline.type === 'shot') {
-        flush();
-        content.push(shotToPM(inline));
-      } else {
-        const pm = inlineToPM(inline);
-        if (pm) run.push(pm);
+    } else if (block.type === 'definition') {
+      const def = defById.get(block.definitionId);
+      if (def) content.push(definitionToPM(def));
+    } else {
+      let run: PMNode[] = [];
+      const flush = () => {
+        if (run.length) content.push({ type: 'paragraph', content: run });
+        run = [];
+      };
+      for (const inline of block.inlines) {
+        if (inline.type === 'shot') {
+          flush();
+          content.push(shotToPM(inline));
+        } else {
+          const pm = inlineToPM(inline);
+          if (pm) run.push(pm);
+        }
       }
+      flush();
     }
-    flush();
   }
 
   if (content.length === 0) content.push({ type: 'paragraph' });
@@ -109,7 +171,6 @@ export function coreToTiptap(doc: DocumentNode): PMDoc {
 
 // --- tiptap → core --------------------------------------------------------
 
-/** Convert ProseMirror JSON back to a core document, merging shot data from `prev`. */
 export function tiptapToCore(pm: PMDoc, prev: DocumentNode): DocumentNode {
   const prevShots = new Map<string, ShotInline>();
   for (const block of prev.children) {
@@ -118,14 +179,21 @@ export function tiptapToCore(pm: PMDoc, prev: DocumentNode): DocumentNode {
       if (inline.type === 'shot') prevShots.set(inline.id, inline);
     }
   }
+  const prevDefs = new Map(prev.definitions.map((d) => [d.id, d]));
 
   let counter = 0;
   const id = (prefix: string) => `${prefix}-${counter++}`;
+
   const children: BlockNode[] = [];
+  const definitions: Definition[] = [];
 
   for (const node of pm.content ?? []) {
     if (node.type === 'heading') {
       children.push({ type: 'heading', id: id('h'), level: clampLevel(node.attrs?.level), text: pmText(node) });
+    } else if (node.type === 'definition') {
+      const def = nodeToDefinition(node, prevDefs.get(String(node.attrs?.definitionId ?? '')));
+      definitions.push(def);
+      children.push({ type: 'definition', id: def.id, definitionId: def.id });
     } else if (node.type === 'shot') {
       const shotId = node.attrs?.shotId ? String(node.attrs.shotId) : id('shot');
       const prevShot = prevShots.get(shotId);
@@ -157,5 +225,5 @@ export function tiptapToCore(pm: PMDoc, prev: DocumentNode): DocumentNode {
     }
   }
 
-  return { ...prev, children };
+  return { ...prev, definitions, children };
 }

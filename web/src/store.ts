@@ -1,13 +1,6 @@
 /** App state. The document is the source of truth (shotlist-design rule 3). */
 
-import type {
-  Definition,
-  DocumentNode,
-  HashtagKind,
-  MentionKind,
-  ShotInline,
-  ShotStatus,
-} from '@shotlist/core';
+import type { DocumentNode, ShotInline, ShotStatus } from '@shotlist/core';
 import { create } from 'zustand';
 import { api, type GenEvent, type ProviderInfo, type SettingsStatus } from './api';
 import { tiptapToCore, type PMDoc } from './editor/convert';
@@ -24,13 +17,9 @@ interface AppState {
   /** Sync the document from the editor's ProseMirror JSON (structure + promptText). */
   syncFromEditor: (pm: PMDoc) => void;
 
-  addDefinition: () => void;
-  addDefinitionOfKind: (sigil: '@' | '#', kind: MentionKind | HashtagKind) => string;
-  updateDefinition: (id: string, patch: Partial<Definition>) => void;
-  removeDefinition: (id: string) => void;
-
   generateShot: (shotId: string, kind: 'image' | 'video') => Promise<void>;
   generateParagraph: (paragraphId: string, kind: 'image' | 'video') => Promise<void>;
+  generateDefinition: (definitionId: string) => Promise<void>;
   generateAll: (kind: 'image' | 'video') => Promise<void>;
 
   setKey: (id: string, value: string) => Promise<void>;
@@ -71,6 +60,15 @@ export const useStore = create<AppState>()((set, get) => {
   }
 
   function applyEvent(e: GenEvent): void {
+    if (e.definitionId) {
+      if (e.type === 'variant' && e.imageUrl) {
+        mutate((doc) => {
+          const def = doc.definitions.find((d) => d.id === e.definitionId);
+          if (def) def.visual = [{ id: `${e.definitionId}-v0`, imageUrl: e.imageUrl }];
+        }, false);
+      }
+      return;
+    }
     if (!e.shotId) return;
     mutate((doc) => {
       const shot = findShotInDoc(doc, e.shotId!);
@@ -87,7 +85,7 @@ export const useStore = create<AppState>()((set, get) => {
   }
 
   async function runGeneration(
-    req: { shotId?: string; paragraphId?: string; kind: 'image' | 'video' },
+    req: { shotId?: string; paragraphId?: string; definitionId?: string; kind: 'image' | 'video' },
     busyKey: string,
   ): Promise<void> {
     // Make sure the server has the current document before generating.
@@ -123,37 +121,9 @@ export const useStore = create<AppState>()((set, get) => {
       setDoc(tiptapToCore(pm, current));
     },
 
-    addDefinition: () => get().addDefinitionOfKind('@', 'character'),
-
-    addDefinitionOfKind: (sigil, kind) => {
-      const name = `new_${kind}`;
-      mutate((doc) => {
-        const def: Definition = {
-          id: `def-${crypto.randomUUID().slice(0, 8)}`,
-          sigil,
-          kind,
-          name,
-          description: 'description…',
-          scope: 'global',
-        } as Definition;
-        doc.definitions.push(def);
-      });
-      return name;
-    },
-
-    updateDefinition: (id, patch) =>
-      mutate((doc) => {
-        const idx = doc.definitions.findIndex((d) => d.id === id);
-        if (idx >= 0) doc.definitions[idx] = { ...doc.definitions[idx], ...patch } as Definition;
-      }),
-
-    removeDefinition: (id) =>
-      mutate((doc) => {
-        doc.definitions = doc.definitions.filter((d) => d.id !== id);
-      }),
-
     generateShot: (shotId, kind) => runGeneration({ shotId, kind }, shotId),
     generateParagraph: (paragraphId, kind) => runGeneration({ paragraphId, kind }, paragraphId),
+    generateDefinition: (definitionId) => runGeneration({ definitionId, kind: 'image' }, definitionId),
 
     async generateAll(kind) {
       const doc = get().doc;

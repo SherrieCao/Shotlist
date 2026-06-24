@@ -170,8 +170,11 @@ function validateInline(v: unknown, path: string): Inline {
 
 function validateBlock(v: unknown, path: string): BlockNode {
   const o = asObject(v, path);
-  const type = oneOf(o.type, `${path}.type`, ['heading', 'paragraph'] as const);
+  const type = oneOf(o.type, `${path}.type`, ['heading', 'paragraph', 'definition'] as const);
   const id = asString(o.id, `${path}.id`);
+  if (type === 'definition') {
+    return { type, id, definitionId: asString(o.definitionId, `${path}.definitionId`) };
+  }
   if (type === 'heading') {
     const level = asNumber(o.level, `${path}.level`);
     if (level !== 1 && level !== 2 && level !== 3) fail(`${path}.level`, 'expected 1, 2, or 3');

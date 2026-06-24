@@ -67,6 +67,12 @@ describe('serialize / parse round-trip', () => {
     const doc = richDoc();
     expect(parseProject(JSON.stringify(doc))).toEqual(doc);
   });
+
+  it('round-trips a definition block placed in the children flow', () => {
+    const doc = richDoc();
+    doc.children.unshift({ type: 'definition', id: 'db-corgi', definitionId: 'd-corgi' });
+    expect(parseProject(serializeProject(doc))).toEqual(doc);
+  });
 });
 
 describe('validation', () => {

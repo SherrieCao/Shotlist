@@ -80,11 +80,21 @@ export function buildApp(ctx: AppContext): express.Express {
   });
 
   api.post('/generate', async (req, res) => {
-    const body = (req.body ?? {}) as { shotId?: string; paragraphId?: string; kind?: string };
+    const body = (req.body ?? {}) as {
+      shotId?: string;
+      paragraphId?: string;
+      definitionId?: string;
+      kind?: string;
+    };
     const kind: GenKind = body.kind === 'video' ? 'video' : 'image';
     await streamSse(
       res,
-      runGeneration(ctx.store, ctx.registry, { shotId: body.shotId, paragraphId: body.paragraphId, kind }),
+      runGeneration(ctx.store, ctx.registry, {
+        shotId: body.shotId,
+        paragraphId: body.paragraphId,
+        definitionId: body.definitionId,
+        kind,
+      }),
     );
   });
 

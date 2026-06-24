@@ -30,14 +30,15 @@ import type { ProjectStore } from '../state/project.js';
 export type GenKind = 'image' | 'video';
 
 export type GenEvent =
-  | { type: 'status'; shotId: NodeId; status: ShotStatus }
-  | { type: 'variant'; shotId: NodeId; variantId: NodeId; imageUrl?: string; videoUrl?: string }
-  | { type: 'error'; shotId?: NodeId; message: string }
+  | { type: 'status'; shotId?: NodeId; definitionId?: NodeId; status: ShotStatus }
+  | { type: 'variant'; shotId?: NodeId; definitionId?: NodeId; variantId?: NodeId; imageUrl?: string; videoUrl?: string }
+  | { type: 'error'; shotId?: NodeId; definitionId?: NodeId; message: string }
   | { type: 'done' };
 
 export interface GenerateRequest {
   shotId?: NodeId;
   paragraphId?: NodeId;
+  definitionId?: NodeId;
   kind: GenKind;
 }
 
@@ -161,6 +162,36 @@ async function* generateShot(
   }
 }
 
+/** Generate a preview image for a visual definition (prompt = its description). */
+async function* generateDefinition(
+  store: ProjectStore,
+  registry: ProviderRegistry,
+  definitionId: NodeId,
+): AsyncGenerator<GenEvent> {
+  const doc = store.get();
+  const def = doc.definitions.find((d) => d.id === definitionId);
+  if (!def) {
+    yield { type: 'error', definitionId, message: `definition not found: ${definitionId}` };
+    return;
+  }
+  yield { type: 'status', definitionId, status: 'generating-image' };
+
+  // No shot to resolve against → resolveModel falls through to document/default.
+  const ref = resolveModel(doc, definitionId, 'image');
+  const provider = registry.image(ref.providerId);
+  const prompt = def.description || def.name;
+  const result = await provider.generate({ model: ref.model, prompt, referenceImages: [] });
+
+  const variant: ShotVariant = {
+    id: `${definitionId}-v0`,
+    imageUrl: result.url,
+    usedPrompt: { user: prompt, structured: prompt, imageRefs: [] },
+  };
+  def.visual = [variant];
+  yield { type: 'variant', definitionId, imageUrl: result.url };
+  yield { type: 'status', definitionId, status: 'image-ready' };
+}
+
 /** Shot ids of a paragraph, in document order. */
 function paragraphShotIds(doc: DocumentNode, paragraphId: NodeId): NodeId[] {
   const block = doc.children.find((b) => b.id === paragraphId);
@@ -174,6 +205,12 @@ export async function* runGeneration(
   registry: ProviderRegistry,
   req: GenerateRequest,
 ): AsyncGenerator<GenEvent> {
+  if (req.definitionId) {
+    yield* generateDefinition(store, registry, req.definitionId);
+    yield { type: 'done' };
+    return;
+  }
+
   const shotIds = req.shotId
     ? [req.shotId]
     : req.paragraphId

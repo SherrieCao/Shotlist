@@ -8,6 +8,7 @@
 import type {
   AudioInline,
   BlockNode,
+  DefinitionBlock,
   HeadingNode,
   Inline,
   ParagraphNode,
@@ -24,6 +25,11 @@ export function isHeading(node: BlockNode): node is HeadingNode {
 /** Narrows a block to a paragraph (== a sequence). */
 export function isParagraph(node: BlockNode): node is ParagraphNode {
   return node.type === 'paragraph';
+}
+
+/** Narrows a block to a definition line. */
+export function isDefinitionBlock(node: BlockNode): node is DefinitionBlock {
+  return node.type === 'definition';
 }
 
 /** Narrows an inline to plain text. */

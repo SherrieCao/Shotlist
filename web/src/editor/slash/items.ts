@@ -1,6 +1,5 @@
 import type { Editor, Range } from '@tiptap/core';
 import type { HashtagKind, MentionKind, AudioKind } from '@shotlist/core';
-import { useStore } from '../../store';
 
 export interface SlashItem {
   group: string;
@@ -8,30 +7,34 @@ export interface SlashItem {
   run: (editor: Editor, range: Range) => void;
 }
 
-function newShotId(): string {
-  return `shot-${crypto.randomUUID().slice(0, 8)}`;
+function id(prefix: string): string {
+  return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+/** Insert a definition line (built into the document flow) at the cursor. */
+function definitionItem(group: string, title: string, sigil: '@' | '#', kind: string): SlashItem {
+  return {
+    group,
+    title,
+    run: (editor, range) =>
+      editor
+        .chain()
+        .focus()
+        .insertContentAt(range, {
+          type: 'definition',
+          attrs: { definitionId: id('def'), sigil, kind, name: kind, scope: 'global' },
+          content: [{ type: 'text', text: 'description…' }],
+        })
+        .run(),
+  };
 }
 
 function mentionItem(title: string, kind: MentionKind): SlashItem {
-  return {
-    group: 'Mention  @',
-    title,
-    run: (editor, range) => {
-      const name = useStore.getState().addDefinitionOfKind('@', kind);
-      editor.chain().focus().insertContentAt(range, `@${name} `).run();
-    },
-  };
+  return definitionItem('Mention  @', title, '@', kind);
 }
 
 function hashtagItem(title: string, kind: HashtagKind): SlashItem {
-  return {
-    group: 'Hashtag  #',
-    title,
-    run: (editor, range) => {
-      const name = useStore.getState().addDefinitionOfKind('#', kind);
-      editor.chain().focus().insertContentAt(range, `#${name} `).run();
-    },
-  };
+  return definitionItem('Hashtag  #', title, '#', kind);
 }
 
 function audioItem(title: string, audioKind: AudioKind): SlashItem {
@@ -57,7 +60,7 @@ export const SLASH_ITEMS: SlashItem[] = [
         .focus()
         .insertContentAt(range, {
           type: 'shot',
-          attrs: { shotId: newShotId() },
+          attrs: { shotId: id('shot') },
           content: [{ type: 'text', text: 'describe the shot…' }],
         })
         .run(),

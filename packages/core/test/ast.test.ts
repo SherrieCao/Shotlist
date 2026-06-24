@@ -3,6 +3,7 @@ import {
   BUILTIN_DEFAULTS,
   DEFAULT_VARIANT_COUNT,
   isAudio,
+  isDefinitionBlock,
   isHeading,
   isParagraph,
   isRefInline,
@@ -71,6 +72,13 @@ describe('AST guards', () => {
       expect(heading.level).toBe(2);
       expect(heading.text).toBe('Departure');
     }
+  });
+
+  it('discriminates definition blocks', () => {
+    const block = { type: 'definition', id: 'db-1', definitionId: 'def-corgi' } as const;
+    expect(isDefinitionBlock(block)).toBe(true);
+    expect(isHeading(block)).toBe(false);
+    expect(isParagraph(block)).toBe(false);
   });
 
   it('discriminates inline nodes', () => {

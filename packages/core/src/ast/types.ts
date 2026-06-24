@@ -44,8 +44,8 @@ export interface DocumentNode {
   meta: DocumentMeta;
 }
 
-/** A top-level block: a heading or a paragraph (== a sequence). */
-export type BlockNode = HeadingNode | ParagraphNode;
+/** A top-level block: a heading, a paragraph (== a sequence), or a definition line. */
+export type BlockNode = HeadingNode | ParagraphNode | DefinitionBlock;
 
 /** Heading depth, capped at 3 (decision recorded against ARCHITECTURE §12). */
 export type HeadingLevel = 1 | 2 | 3;
@@ -67,6 +67,20 @@ export interface ParagraphNode {
   type: 'paragraph';
   id: NodeId;
   inlines: Inline[];
+}
+
+/**
+ * A definition's position in the document's block flow. The definition's data
+ * lives in {@link DocumentNode.definitions} (keyed by `definitionId`); this
+ * block places it in the ordered stream so definitions can interleave with
+ * shots and headings. Logic that builds the registry still reads
+ * `doc.definitions`, so scoping/compilation/staleness are unaffected by where
+ * the block sits.
+ */
+export interface DefinitionBlock {
+  type: 'definition';
+  id: NodeId;
+  definitionId: NodeId;
 }
 
 /** Inline content within a paragraph. */

@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { DefinitionChips } from './components/DefinitionChips';
 import { Editor } from './editor/Editor';
 import { useStore } from './store';
 
@@ -34,7 +33,6 @@ export function App() {
       <div className="body">
         <div className="doc-scroll">
           <div className="doc">
-            <DefinitionChips />
             <Editor />
           </div>
         </div>

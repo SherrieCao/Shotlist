@@ -5,6 +5,7 @@ import GlobalDragHandle from 'tiptap-extension-global-drag-handle';
 import { useStore } from '../store';
 import { coreToTiptap, type PMDoc } from './convert';
 import { Audio } from './extensions/Audio';
+import { Definition } from './extensions/Definition';
 import { ReferenceHighlight } from './extensions/ReferenceHighlight';
 import { Shot } from './extensions/Shot';
 import { Slash } from './slash/Slash';
@@ -39,6 +40,7 @@ export function Editor() {
         dropcursor: { color: '#c2562a', width: 3, class: 'sl-dropcursor' },
       }),
       Shot,
+      Definition,
       Audio,
       ReferenceHighlight,
       Slash,
