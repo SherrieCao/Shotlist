@@ -6,10 +6,14 @@
  */
 
 import { buildApp } from './app.js';
+import { loadDotenv } from './env.js';
 import { createProviderRegistry } from './providers.config.js';
 import { SecretStore } from './secrets/store.js';
 import { ProjectStore } from './state/project.js';
 import { sampleDocument } from './state/sample.js';
+
+// Load a root .env into process.env before reading any keys/host/port.
+loadDotenv();
 
 const host = process.env.HOST ?? '127.0.0.1';
 const port = Number(process.env.PORT ?? 5174);
