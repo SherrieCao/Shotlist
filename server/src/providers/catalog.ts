@@ -82,7 +82,10 @@ export const PROVIDER_CATALOG: CatalogProvider[] = [
     hosting: true,
     envVar: 'FAL_KEY',
     models: {
-      image: ['fal-ai/flux-pro/kontext', 'fal-ai/flux/dev', 'fal-ai/flux/schnell'],
+      // Text-to-image first (work from a prompt). flux-pro/kontext is an
+      // image-EDITING model: it needs an input image, so it only works on
+      // regenerate when a reference frame exists.
+      image: ['fal-ai/flux/schnell', 'fal-ai/flux/dev', 'fal-ai/flux-pro/v1.1', 'fal-ai/flux-pro/kontext'],
       video: ['fal-ai/veo3', 'fal-ai/kling-video/v2/master/text-to-video'],
     },
     image: { kind: 'fal' },

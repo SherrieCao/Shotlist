@@ -12,8 +12,23 @@ export async function providerHttpError(id: string, res: Response): Promise<Erro
   }
   let detail = `HTTP ${res.status}`;
   try {
-    const body = (await res.json()) as { error?: { message?: string } };
-    if (body?.error?.message) detail = body.error.message;
+    const body = (await res.json()) as {
+      error?: { message?: string } | string;
+      detail?: Array<{ loc?: unknown[]; msg?: string }> | string;
+    };
+    if (typeof body.error === 'object' && body.error?.message) {
+      detail = body.error.message; // OpenAI / Together / OpenRouter
+    } else if (typeof body.error === 'string') {
+      detail = body.error;
+    } else if (Array.isArray(body.detail)) {
+      detail =
+        body.detail
+          .map((d) => `${String((d.loc ?? []).at(-1) ?? '')} ${d.msg ?? ''}`.trim())
+          .filter(Boolean)
+          .join('; ') || `HTTP ${res.status}`; // fal / FastAPI validation
+    } else if (typeof body.detail === 'string') {
+      detail = body.detail;
+    }
   } catch {
     // keep the status-code detail
   }
