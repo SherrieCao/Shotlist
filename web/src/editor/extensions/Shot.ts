@@ -14,6 +14,7 @@ export const Shot = Node.create({
   content: 'inline*',
   defining: true,
   isolating: true,
+  draggable: true,
 
   addAttributes() {
     return {

@@ -1,6 +1,7 @@
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { useState } from 'react';
+import GlobalDragHandle from 'tiptap-extension-global-drag-handle';
 import { useStore } from '../store';
 import { coreToTiptap, type PMDoc } from './convert';
 import { Audio } from './extensions/Audio';
@@ -35,11 +36,14 @@ export function Editor() {
         bulletList: false,
         orderedList: false,
         listItem: false,
+        dropcursor: { color: '#c2562a', width: 3 },
       }),
       Shot,
       Audio,
       ReferenceHighlight,
       Slash,
+      // Notion-style gutter handle: hover a block, grab ⠿, drag to reorder.
+      GlobalDragHandle.configure({ dragHandleWidth: 24, scrollTreshold: 100 }),
     ],
     content: initial,
     onUpdate: ({ editor }) => syncFromEditor(editor.getJSON() as PMDoc),
