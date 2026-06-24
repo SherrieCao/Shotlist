@@ -36,7 +36,7 @@ export function Editor() {
         bulletList: false,
         orderedList: false,
         listItem: false,
-        dropcursor: { color: '#c2562a', width: 3 },
+        dropcursor: { color: '#c2562a', width: 3, class: 'sl-dropcursor' },
       }),
       Shot,
       Audio,
