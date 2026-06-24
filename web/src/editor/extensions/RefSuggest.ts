@@ -41,10 +41,11 @@ export const RefSuggest = Extension.create({
         char: sigil,
         items: ({ query }) => buildItems(sigil, query),
         command: ({ editor: ed, range, props }) => {
-          ed.chain().focus().insertContentAt(range, `${sigil}${props.name} `).run();
           if (props.kind === 'create') {
+            // Turn the line being typed into a definition line, in place.
             ed.chain()
-              .insertContentAt(0, {
+              .focus()
+              .insertContentAt(range, {
                 type: 'definition',
                 attrs: {
                   definitionId: newDefId(),
@@ -56,6 +57,9 @@ export const RefSuggest = Extension.create({
                 content: [{ type: 'text', text: 'description…' }],
               })
               .run();
+          } else {
+            // Existing definition → insert a reference to it.
+            ed.chain().focus().insertContentAt(range, `${sigil}${props.name} `).run();
           }
         },
         render: () => {
