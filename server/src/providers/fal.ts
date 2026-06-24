@@ -76,6 +76,8 @@ export class FalVideoProvider implements VideoProvider {
         prompt: req.prompt,
         ...(req.image ? { image_url: req.image } : {}),
         ...(req.referenceImages && req.referenceImages.length > 0 ? { image_urls: req.referenceImages } : {}),
+        ...(req.resolution ? { resolution: req.resolution } : {}),
+        ...(req.duration ? { duration: req.duration } : {}),
       }),
     });
     if (!submit.ok) throw await providerHttpError('fal', submit);

@@ -25,6 +25,8 @@ interface AppState {
   settingsOpen: boolean;
   playerOpen: boolean;
   showCost: boolean;
+  videoResolution: string;
+  videoDuration: string;
 
   load: () => Promise<void>;
 
@@ -44,6 +46,8 @@ interface AppState {
   toggleSettings: () => void;
   togglePlayer: () => void;
   toggleCost: () => void;
+  setVideoResolution: (r: string) => void;
+  setVideoDuration: (d: string) => void;
   setStepModel: (key: keyof PipelineConfig, ref: StepModelRef | undefined) => void;
   newProject: () => void;
   importProject: (doc: DocumentNode) => void;
@@ -55,6 +59,21 @@ interface AppState {
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+function lsGet(key: string, fallback: string): string {
+  try {
+    return localStorage.getItem(key) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function lsSet(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // ignore (private mode, etc.)
+  }
+}
 
 /** Find a shot by id in a document. */
 export function findShotInDoc(doc: DocumentNode | null, shotId: string): ShotInline | undefined {
@@ -134,7 +153,9 @@ export const useStore = create<AppState>()((set, get) => {
     await api.saveProject(get().doc!).catch(() => undefined);
     set((s) => ({ busy: { ...s.busy, [busyKey]: true } }));
     try {
-      await api.generate(req, applyEvent);
+      const videoOpts =
+        req.kind === 'video' ? { resolution: get().videoResolution, duration: get().videoDuration } : {};
+      await api.generate({ ...req, ...videoOpts }, applyEvent);
     } finally {
       set((s) => ({ busy: { ...s.busy, [busyKey]: false } }));
       void api.saveProject(get().doc!).catch(() => undefined);
@@ -151,6 +172,8 @@ export const useStore = create<AppState>()((set, get) => {
     settingsOpen: false,
     playerOpen: false,
     showCost: false,
+    videoResolution: lsGet('sl.videoResolution', '720p'),
+    videoDuration: lsGet('sl.videoDuration', '5'),
     agentOpen: true,
     agentMessages: [AGENT_GREETING],
 
@@ -225,6 +248,14 @@ export const useStore = create<AppState>()((set, get) => {
     toggleSettings: () => set((s) => ({ settingsOpen: !s.settingsOpen })),
     togglePlayer: () => set((s) => ({ playerOpen: !s.playerOpen })),
     toggleCost: () => set((s) => ({ showCost: !s.showCost })),
+    setVideoResolution: (r) => {
+      lsSet('sl.videoResolution', r);
+      set({ videoResolution: r });
+    },
+    setVideoDuration: (d) => {
+      lsSet('sl.videoDuration', d);
+      set({ videoDuration: d });
+    },
 
     setStepModel: (key, ref) =>
       mutate((doc) => {

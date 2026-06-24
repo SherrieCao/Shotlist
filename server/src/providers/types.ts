@@ -37,6 +37,10 @@ export interface VideoRequest {
   referenceImages?: readonly string[];
   /** Whether to synthesize audio (provider-dependent). */
   audio?: boolean;
+  /** Fidelity, e.g. '720p' (provider-dependent). */
+  resolution?: string;
+  /** Length in seconds, e.g. '5' (provider-dependent). */
+  duration?: string;
 }
 
 export interface TextProvider {

@@ -350,7 +350,7 @@
 .preview-pop {
   position: absolute;
   z-index: 40;
-  width: 240px;
+  width: 360px;
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
@@ -846,8 +846,8 @@
   top: 52px;
   left: 0;
   z-index: 40;
-  width: 460px;
-  max-width: 90vw;
+  width: 780px;
+  max-width: 94vw;
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);

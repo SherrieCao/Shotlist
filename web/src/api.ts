@@ -35,6 +35,8 @@ export interface GenerateRequest {
   kind: 'image' | 'video';
   feedback?: string;
   variantMode?: 'add' | 'replace';
+  resolution?: string;
+  duration?: string;
 }
 
 async function json<T>(res: Response): Promise<T> {

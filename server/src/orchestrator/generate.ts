@@ -44,11 +44,17 @@ export interface GenerateRequest {
   feedback?: string;
   /** 'add' appends a new variant and makes it active; 'replace' (default) uses the active one. */
   variantMode?: 'add' | 'replace';
+  /** Video fidelity (e.g. '720p') — passed to the video model when supported. */
+  resolution?: string;
+  /** Video length in seconds (e.g. '5') — passed to the video model when supported. */
+  duration?: string;
 }
 
 interface GenOpts {
   feedback?: string;
   variantMode?: 'add' | 'replace';
+  resolution?: string;
+  duration?: string;
 }
 
 /** Build the rewrite seam for a shot/target using the resolved text model. */
@@ -168,6 +174,8 @@ async function* generateVideo(
     image: variant.imageUrl,
     referenceImages,
     audio: provider.supportsAudio,
+    resolution: opts.resolution,
+    duration: opts.duration,
   });
 
   variant.videoUrl = result.url;
@@ -260,7 +268,12 @@ export async function* runGeneration(
       ? paragraphShotIds(store.get(), req.paragraphId)
       : [];
 
-  const opts: GenOpts = { feedback: req.feedback, variantMode: req.variantMode };
+  const opts: GenOpts = {
+    feedback: req.feedback,
+    variantMode: req.variantMode,
+    resolution: req.resolution,
+    duration: req.duration,
+  };
   for (const shotId of shotIds) {
     yield* generateShot(store, registry, shotId, req.kind, opts);
   }
