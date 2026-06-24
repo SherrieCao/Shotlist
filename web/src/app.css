@@ -179,15 +179,23 @@
 /* Definition — a built-in document line: [pill] @name = [preview] description */
 .def-line {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   flex-wrap: wrap;
   gap: var(--s-2);
   margin: var(--s-2) 0;
-  line-height: 1.5;
+  line-height: 1.6;
+}
+/* each prefix item is exactly one line tall, so its content centers on the first line */
+.def-pill,
+.def-name,
+.def-eq,
+.def-preview {
+  display: inline-flex;
+  align-items: center;
+  height: 1.6em;
 }
 .def-pill {
   position: relative;
-  align-self: center;
 }
 .def-pill-btn {
   border-radius: 99px;
@@ -241,12 +249,9 @@
 .def-eq {
   color: var(--text-faint);
 }
-.def-preview {
-  align-self: center;
-}
 .def-preview img {
-  width: 40px;
-  height: 28px;
+  height: 22px;
+  width: auto;
   object-fit: cover;
   border-radius: 4px;
   display: block;
