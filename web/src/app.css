@@ -811,3 +811,31 @@
   font-size: 11px;
   color: var(--text-faint);
 }
+
+/* Provider keys — single add control + keyed list */
+.key-add {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+.key-add select {
+  flex: 0 0 auto;
+  max-width: 180px;
+}
+.key-add input {
+  flex: 1;
+  min-width: 0;
+}
+.key-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  margin-top: var(--s-2);
+}
+.key-chip {
+  font-size: 11px;
+  color: #2f7d4a;
+  background: #e3f3e8;
+  border-radius: 99px;
+  padding: 1px var(--s-2);
+}

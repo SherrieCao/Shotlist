@@ -1,6 +1,5 @@
 import { BUILTIN_DEFAULTS, type PipelineConfig } from '@shotlist/core';
 import { useState } from 'react';
-import type { CatalogProvider } from '../api';
 import { useStore } from '../store';
 
 const STEPS: { key: keyof PipelineConfig; label: string; modality: 'text' | 'image' | 'video' }[] = [
@@ -11,33 +10,58 @@ const STEPS: { key: keyof PipelineConfig; label: string; modality: 'text' | 'ima
   { key: 'video', label: 'Video generation', modality: 'video' },
 ];
 
-function KeyRow({ provider }: { provider: CatalogProvider }) {
-  const status = useStore((s) => s.settings[provider.id] ?? 'not set');
+function ProviderKeys() {
+  const catalog = useStore((s) => s.catalog);
+  const settings = useStore((s) => s.settings);
   const setKey = useStore((s) => s.setKey);
+  const [selectedId, setSelectedId] = useState('');
   const [value, setValue] = useState('');
 
+  const selected = selectedId || catalog[0]?.id || '';
+  const status = settings[selected] ?? 'not set';
+  const keyed = catalog.filter((p) => settings[p.id] === 'set');
+
+  const save = async () => {
+    if (!value || !selected) return;
+    await setKey(selected, value);
+    setValue('');
+  };
+
   return (
-    <div className="set-key-row">
-      <div className="set-key-head">
-        <span className="set-key-name">
-          {provider.name}
-          {provider.hosting && <span className="badge">hosting</span>}
-        </span>
-        <span className={`key-status ${status === 'set' ? 'set' : 'unset'}`}>{status}</span>
-      </div>
-      <div className="set-key-input">
-        <input type="password" placeholder="paste key…" value={value} onChange={(e) => setValue(e.target.value)} />
-        <button
-          disabled={!value}
-          onClick={async () => {
-            await setKey(provider.id, value);
-            setValue('');
+    <>
+      <div className="key-add">
+        <select value={selected} onChange={(e) => setSelectedId(e.target.value)}>
+          {catalog.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+              {p.hosting ? ' · hosting' : ''}
+            </option>
+          ))}
+        </select>
+        <input
+          type="password"
+          placeholder="paste API key…"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') void save();
           }}
-        >
+        />
+        <button disabled={!value} onClick={() => void save()}>
           Save
         </button>
+        <span className={`key-status ${status === 'set' ? 'set' : 'unset'}`}>{status}</span>
       </div>
-    </div>
+      {keyed.length > 0 && (
+        <div className="key-list">
+          {keyed.map((p) => (
+            <span key={p.id} className="key-chip">
+              ✓ {p.name}
+            </span>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -110,7 +134,6 @@ function StepRow({ step }: { step: (typeof STEPS)[number] }) {
 
 export function SettingsPopover() {
   const toggle = useStore((s) => s.toggleSettings);
-  const catalog = useStore((s) => s.catalog);
   const showCost = useStore((s) => s.showCost);
   const toggleCost = useStore((s) => s.toggleCost);
   const newProject = useStore((s) => s.newProject);
@@ -128,12 +151,10 @@ export function SettingsPopover() {
 
         <h3>Provider keys</h3>
         <p className="hint">
-          Keys are stored on the server and never sent back to the browser. Until a real key is set, every provider
-          runs on the keyless Mock.
+          Pick a provider, paste its API key, and Save. Keys are stored on the server and never sent back to the
+          browser. Until a real key is set, generation runs on the keyless Mock.
         </p>
-        {catalog.map((p) => (
-          <KeyRow key={p.id} provider={p} />
-        ))}
+        <ProviderKeys />
 
         <h3>Models per step</h3>
         <p className="hint">Pick a provider (needs a key) and a model — choose a suggestion or type any model name.</p>
