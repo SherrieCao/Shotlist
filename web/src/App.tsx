@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { AgentSidebar } from './components/AgentSidebar';
+import { Toolbar } from './components/Toolbar';
 import { Editor } from './editor/Editor';
 import { useStore } from './store';
 
@@ -8,6 +10,7 @@ export function App() {
   const title = useStore((s) => s.doc?.meta.title ?? 'Untitled');
   const generateAll = useStore((s) => s.generateAll);
   const anyBusy = useStore((s) => Object.values(s.busy).some(Boolean));
+  const agentOpen = useStore((s) => s.agentOpen);
 
   useEffect(() => {
     void load();
@@ -26,9 +29,7 @@ export function App() {
         <button className="primary" disabled={anyBusy} onClick={() => void generateAll('image')}>
           ▶ Generate all
         </button>
-        <a href="/api/export/json">
-          <button className="ghost">Export</button>
-        </a>
+        <Toolbar />
       </div>
       <div className="body">
         <div className="doc-scroll">
@@ -36,6 +37,7 @@ export function App() {
             <Editor />
           </div>
         </div>
+        {agentOpen && <AgentSidebar />}
       </div>
     </div>
   );

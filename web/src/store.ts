@@ -5,6 +5,16 @@ import { create } from 'zustand';
 import { api, type GenEvent, type ProviderInfo, type SettingsStatus } from './api';
 import { tiptapToCore, type PMDoc } from './editor/convert';
 
+export interface AgentMessage {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+const AGENT_GREETING: AgentMessage = {
+  role: 'assistant',
+  text: "Hi! I'm the Shotlist agent. Tell me what to create or change and I'll help shape the document. (Heads up: I'm a UI shell for now — actual edits land in a later phase via the JSON edit API.)",
+};
+
 interface AppState {
   doc: DocumentNode | null;
   providers: ProviderInfo[];
@@ -25,6 +35,11 @@ interface AppState {
   generateAll: (kind: 'image' | 'video') => Promise<void>;
 
   setKey: (id: string, value: string) => Promise<void>;
+
+  agentOpen: boolean;
+  agentMessages: AgentMessage[];
+  toggleAgent: () => void;
+  sendAgentMessage: (text: string) => void;
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -120,6 +135,8 @@ export const useStore = create<AppState>()((set, get) => {
     settings: {},
     busy: {},
     loaded: false,
+    agentOpen: true,
+    agentMessages: [AGENT_GREETING],
 
     async load() {
       const [doc, providers, settings] = await Promise.all([
@@ -161,6 +178,24 @@ export const useStore = create<AppState>()((set, get) => {
     async setKey(id, value) {
       const settings = await api.setKey(id, value);
       set({ settings });
+    },
+
+    toggleAgent: () => set((s) => ({ agentOpen: !s.agentOpen })),
+
+    sendAgentMessage: (text) => {
+      const doc = get().doc;
+      let shots = 0;
+      for (const block of doc?.children ?? []) {
+        if (block.type === 'paragraph') for (const i of block.inlines) if (i.type === 'shot') shots++;
+      }
+      const defs = doc?.definitions.length ?? 0;
+      const reply: AgentMessage = {
+        role: 'assistant',
+        text: `I can see your document (${shots} shot${shots === 1 ? '' : 's'}, ${defs} definition${
+          defs === 1 ? '' : 's'
+        }). My editing actions aren't wired up yet — that lands in a later phase as a reviewable JSON edit API. For now I'm a shell, but the conversation surface is here.`,
+      };
+      set((s) => ({ agentMessages: [...s.agentMessages, { role: 'user', text }, reply] }));
     },
   };
 });
