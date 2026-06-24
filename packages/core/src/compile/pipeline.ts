@@ -47,8 +47,8 @@ export async function compileShot(
 
   let structured = buildStructuredPrompt(doc, registry, shotId);
   if (labeled.length > 0) {
-    structured += `\nREFERENCES (images provided to the model, in order):\n${labeled
-      .map((r, i) => `${i + 1}. ${r.label}`)
+    structured += `\nREFERENCE IMAGES (provided to the model):\n${labeled
+      .map((r, i) => `Image ${i + 1} = ${r.label}`)
       .join('\n')}`;
   }
   if (options.feedback) structured = `${structured}\nFEEDBACK: ${options.feedback}`;

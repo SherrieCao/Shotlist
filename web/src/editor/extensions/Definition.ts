@@ -35,6 +35,13 @@ export const Definition = Node.create({
     return ['div', mergeAttributes(HTMLAttributes, { 'data-definition-id': HTMLAttributes.definitionId, class: 'def-line' }), 0];
   },
 
+  // Enter inserts a line break inside the description (rather than splitting it).
+  addKeyboardShortcuts() {
+    return {
+      Enter: () => (this.editor.isActive('definition') ? this.editor.commands.setHardBreak() : false),
+    };
+  },
+
   addNodeView() {
     return ReactNodeViewRenderer(DefinitionNodeView);
   },

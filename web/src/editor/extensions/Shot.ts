@@ -34,6 +34,13 @@ export const Shot = Node.create({
     return ['div', mergeAttributes(HTMLAttributes, { class: 'shot-block' }), 0];
   },
 
+  // Enter inserts a line break inside the shot's text (rather than splitting it).
+  addKeyboardShortcuts() {
+    return {
+      Enter: () => (this.editor.isActive('shot') ? this.editor.commands.setHardBreak() : false),
+    };
+  },
+
   addNodeView() {
     return ReactNodeViewRenderer(ShotNodeView);
   },
