@@ -40,6 +40,15 @@ export interface GenerateRequest {
   paragraphId?: NodeId;
   definitionId?: NodeId;
   kind: GenKind;
+  /** User feedback to steer the generation (folded into the prompt). */
+  feedback?: string;
+  /** 'add' appends a new variant and makes it active; 'replace' (default) uses the active one. */
+  variantMode?: 'add' | 'replace';
+}
+
+interface GenOpts {
+  feedback?: string;
+  variantMode?: 'add' | 'replace';
 }
 
 /** Build the rewrite seam for a shot/target using the resolved text model. */
@@ -64,10 +73,24 @@ function activeVariant(shot: ShotInline): ShotVariant {
   return fresh;
 }
 
+/** Append a fresh variant and make it the active one. */
+function addVariant(shot: ShotInline): ShotVariant {
+  const fresh: ShotVariant = { id: `${shot.id}-v${shot.variants.length}` };
+  shot.variants.push(fresh);
+  shot.activeVariant = shot.variants.length - 1;
+  return fresh;
+}
+
+/** Pick the variant a generation should write into. */
+function targetVariant(shot: ShotInline, mode: GenOpts['variantMode']): ShotVariant {
+  return mode === 'add' ? addVariant(shot) : activeVariant(shot);
+}
+
 async function* generateImage(
   store: ProjectStore,
   registry: ProviderRegistry,
   shotId: NodeId,
+  opts: GenOpts = {},
 ): AsyncGenerator<GenEvent> {
   const doc = store.get();
   const location = locateShot(doc, shotId);
@@ -85,6 +108,7 @@ async function* generateImage(
     rewrite: rewriteFn(registry, doc, shotId, 'image'),
     target: 'image',
     maxReferenceImages: provider.maxReferenceImages,
+    feedback: opts.feedback,
   });
   const result = await provider.generate({
     model: ref.model,
@@ -92,7 +116,7 @@ async function* generateImage(
     referenceImages: compiled.imageRefs,
   });
 
-  const variant = activeVariant(shot);
+  const variant = targetVariant(shot, opts.variantMode);
   variant.imageUrl = result.url;
   variant.usedPrompt = compiled;
   shot.status = 'image-ready';
@@ -104,6 +128,7 @@ async function* generateVideo(
   store: ProjectStore,
   registry: ProviderRegistry,
   shotId: NodeId,
+  opts: GenOpts = {},
 ): AsyncGenerator<GenEvent> {
   const doc = store.get();
   const location = locateShot(doc, shotId);
@@ -113,9 +138,12 @@ async function* generateVideo(
   }
   const shot = location.shot;
 
+  // A regenerate ('add') starts a fresh variant; otherwise reuse the active one.
+  if (opts.variantMode === 'add') addVariant(shot);
+
   // Video needs a first frame: generate the image first if missing.
   if (!activeVariant(shot).imageUrl) {
-    yield* generateImage(store, registry, shotId);
+    yield* generateImage(store, registry, shotId, { feedback: opts.feedback });
   }
 
   shot.status = 'generating-video';
@@ -126,6 +154,7 @@ async function* generateVideo(
   const compiled = await compileShot(doc, shotId, {
     rewrite: rewriteFn(registry, doc, shotId, 'video'),
     target: 'video',
+    feedback: opts.feedback,
   });
   const variant = activeVariant(shot);
   const result = await provider.generate({
@@ -147,12 +176,13 @@ async function* generateShot(
   registry: ProviderRegistry,
   shotId: NodeId,
   kind: GenKind,
+  opts: GenOpts = {},
 ): AsyncGenerator<GenEvent> {
   try {
     if (kind === 'video') {
-      yield* generateVideo(store, registry, shotId);
+      yield* generateVideo(store, registry, shotId, opts);
     } else {
-      yield* generateImage(store, registry, shotId);
+      yield* generateImage(store, registry, shotId, opts);
     }
   } catch (err) {
     const location = locateShot(store.get(), shotId);
@@ -167,6 +197,7 @@ async function* generateDefinition(
   store: ProjectStore,
   registry: ProviderRegistry,
   definitionId: NodeId,
+  feedback?: string,
 ): AsyncGenerator<GenEvent> {
   const doc = store.get();
   const def = doc.definitions.find((d) => d.id === definitionId);
@@ -179,11 +210,12 @@ async function* generateDefinition(
   // No shot to resolve against → resolveModel falls through to document/default.
   const ref = resolveModel(doc, definitionId, 'image');
   const provider = registry.image(ref.providerId);
-  const prompt = def.description || def.name;
+  const base = def.description || def.name;
+  const prompt = feedback ? `${base}\n\nFEEDBACK: ${feedback}` : base;
   const result = await provider.generate({ model: ref.model, prompt, referenceImages: [] });
 
   const variant: ShotVariant = {
-    id: `${definitionId}-v0`,
+    id: `${definitionId}-v${def.visual?.length ?? 0}`,
     imageUrl: result.url,
     usedPrompt: { user: prompt, structured: prompt, imageRefs: [] },
   };
@@ -206,7 +238,7 @@ export async function* runGeneration(
   req: GenerateRequest,
 ): AsyncGenerator<GenEvent> {
   if (req.definitionId) {
-    yield* generateDefinition(store, registry, req.definitionId);
+    yield* generateDefinition(store, registry, req.definitionId, req.feedback);
     yield { type: 'done' };
     return;
   }
@@ -217,8 +249,9 @@ export async function* runGeneration(
       ? paragraphShotIds(store.get(), req.paragraphId)
       : [];
 
+  const opts: GenOpts = { feedback: req.feedback, variantMode: req.variantMode };
   for (const shotId of shotIds) {
-    yield* generateShot(store, registry, shotId, req.kind);
+    yield* generateShot(store, registry, shotId, req.kind, opts);
   }
   yield { type: 'done' };
 }

@@ -25,6 +25,8 @@ export interface CompileOptions {
   maxReferenceImages?: number;
   /** Extra reference image URLs inferred by an injected LLM step. */
   implicitRefs?: readonly string[];
+  /** User feedback to steer a regeneration; folded into the prompt. */
+  feedback?: string;
 }
 
 /** Compile a shot into its prompt + reference images. */
@@ -37,7 +39,8 @@ export async function compileShot(
   if (!location) throw new Error(`shot not found: ${shotId}`);
 
   const registry = new DefinitionRegistry(doc.definitions);
-  const structured = buildStructuredPrompt(doc, registry, shotId);
+  let structured = buildStructuredPrompt(doc, registry, shotId);
+  if (options.feedback) structured = `${structured}\nFEEDBACK: ${options.feedback}`;
   const imageRefs = selectImageRefs(doc, registry, shotId, {
     maxReferenceImages: options.maxReferenceImages,
     implicitRefs: options.implicitRefs,

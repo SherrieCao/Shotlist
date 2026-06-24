@@ -18,8 +18,10 @@ interface AppState {
   syncFromEditor: (pm: PMDoc) => void;
 
   generateShot: (shotId: string, kind: 'image' | 'video') => Promise<void>;
+  regenerateShot: (shotId: string, kind: 'image' | 'video', feedback?: string) => Promise<void>;
+  setActiveVariant: (shotId: string, index: number) => void;
   generateParagraph: (paragraphId: string, kind: 'image' | 'video') => Promise<void>;
-  generateDefinition: (definitionId: string) => Promise<void>;
+  generateDefinition: (definitionId: string, feedback?: string) => Promise<void>;
   generateAll: (kind: 'image' | 'video') => Promise<void>;
 
   setKey: (id: string, value: string) => Promise<void>;
@@ -75,17 +77,30 @@ export const useStore = create<AppState>()((set, get) => {
       if (!shot) return;
       if (e.type === 'status' && e.status) shot.status = e.status as ShotStatus;
       if (e.type === 'variant') {
-        const variant = shot.variants[shot.activeVariant];
+        // Resolve the variant by id (the server may have appended a new one).
+        let variant = e.variantId ? shot.variants.find((v) => v.id === e.variantId) : shot.variants[shot.activeVariant];
+        if (!variant && e.variantId) {
+          variant = { id: e.variantId };
+          shot.variants.push(variant);
+        }
         if (variant) {
           if (e.imageUrl) variant.imageUrl = e.imageUrl;
           if (e.videoUrl) variant.videoUrl = e.videoUrl;
+          shot.activeVariant = shot.variants.indexOf(variant);
         }
       }
     }, false);
   }
 
   async function runGeneration(
-    req: { shotId?: string; paragraphId?: string; definitionId?: string; kind: 'image' | 'video' },
+    req: {
+      shotId?: string;
+      paragraphId?: string;
+      definitionId?: string;
+      feedback?: string;
+      variantMode?: 'add' | 'replace';
+      kind: 'image' | 'video';
+    },
     busyKey: string,
   ): Promise<void> {
     // Make sure the server has the current document before generating.
@@ -122,8 +137,16 @@ export const useStore = create<AppState>()((set, get) => {
     },
 
     generateShot: (shotId, kind) => runGeneration({ shotId, kind }, shotId),
+    regenerateShot: (shotId, kind, feedback) =>
+      runGeneration({ shotId, kind, feedback, variantMode: 'add' }, shotId),
+    setActiveVariant: (shotId, index) =>
+      mutate((doc) => {
+        const shot = findShotInDoc(doc, shotId);
+        if (shot && index >= 0 && index < shot.variants.length) shot.activeVariant = index;
+      }),
     generateParagraph: (paragraphId, kind) => runGeneration({ paragraphId, kind }, paragraphId),
-    generateDefinition: (definitionId) => runGeneration({ definitionId, kind: 'image' }, definitionId),
+    generateDefinition: (definitionId, feedback) =>
+      runGeneration({ definitionId, kind: 'image', feedback }, definitionId),
 
     async generateAll(kind) {
       const doc = get().doc;

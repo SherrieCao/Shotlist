@@ -85,6 +85,8 @@ export function buildApp(ctx: AppContext): express.Express {
       paragraphId?: string;
       definitionId?: string;
       kind?: string;
+      feedback?: string;
+      variantMode?: 'add' | 'replace';
     };
     const kind: GenKind = body.kind === 'video' ? 'video' : 'image';
     await streamSse(
@@ -94,6 +96,8 @@ export function buildApp(ctx: AppContext): express.Express {
         paragraphId: body.paragraphId,
         definitionId: body.definitionId,
         kind,
+        feedback: typeof body.feedback === 'string' ? body.feedback : undefined,
+        variantMode: body.variantMode === 'add' ? 'add' : undefined,
       }),
     );
   });

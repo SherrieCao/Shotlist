@@ -1,6 +1,7 @@
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { useState } from 'react';
 import { useStore } from '../store';
+import { PreviewPopover } from './PreviewPopover';
 
 const MENTION_KINDS = ['character', 'scene', 'ingredient', 'frame'];
 const HASHTAG_KINDS = ['style', 'camera', 'composition', 'ambience'];
@@ -26,6 +27,7 @@ export function DefinitionNodeView({ node, updateAttributes }: NodeViewProps) {
   const preview = def?.visual?.find((v) => v.imageUrl)?.imageUrl;
 
   const [menu, setMenu] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   return (
     <NodeViewWrapper className={`def-line ${sigil === '@' ? 'mention' : 'hashtag'}`}>
@@ -76,19 +78,27 @@ export function DefinitionNodeView({ node, updateAttributes }: NodeViewProps) {
       </span>
 
       <span className="def-preview" contentEditable={false}>
-        {preview ? (
-          <img src={preview} alt="definition preview" />
-        ) : (
-          <button
-            className="def-preview-add"
-            disabled={busy}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              void generateDefinition(definitionId);
-            }}
-          >
-            {busy ? '…' : '+ preview'}
-          </button>
+        <button
+          className="def-preview-btn"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            setPreviewOpen((v) => !v);
+          }}
+        >
+          {preview ? (
+            <img src={preview} alt="definition preview" />
+          ) : (
+            <span className="def-preview-add">{busy ? '…' : '+ preview'}</span>
+          )}
+        </button>
+        {previewOpen && (
+          <PreviewPopover
+            imageUrl={preview}
+            busy={busy}
+            onRegenerate={() => void generateDefinition(definitionId)}
+            onFeedback={(text) => void generateDefinition(definitionId, text)}
+            onClose={() => setPreviewOpen(false)}
+          />
         )}
       </span>
 
