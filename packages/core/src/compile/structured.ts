@@ -63,6 +63,27 @@ export function effectiveDefinitions(
 }
 
 /**
+ * Structured prompt for a visual definition's own preview: its description plus
+ * the document-wide (global) #hashtag qualities. Global qualities (style,
+ * ambience, camera, composition) apply to everything — including a
+ * character/scene preview — so previews stay consistent with the rest of the
+ * document. Global @mentions are not folded in (a single asset's preview should
+ * show only that asset).
+ */
+export function buildDefinitionPrompt(registry: DefinitionRegistry, definitionId: NodeId): string {
+  const def = registry.get(definitionId);
+  if (!def) throw new Error(`definition not found: ${definitionId}`);
+
+  const lines = [`DESCRIPTION: ${def.description || def.name}`];
+  const qualities = registry.globals().filter((d) => d.sigil === '#' && d.id !== definitionId);
+  if (qualities.length > 0) {
+    lines.push('DEFINITIONS:');
+    for (const q of qualities) lines.push(definitionLine(q));
+  }
+  return lines.join('\n');
+}
+
+/**
  * Build the structured prompt for a shot — a DESCRIPTION line plus one line per
  * effective definition.
  */

@@ -12,11 +12,14 @@
  */
 
 import {
+  buildDefinitionPrompt,
   compileShot,
+  DefinitionRegistry,
   isParagraph,
   isShot,
   locateShot,
   resolveModel,
+  rewritePrompt,
   type DocumentNode,
   type NodeId,
   type ShotInline,
@@ -225,14 +228,20 @@ async function* generateDefinition(
     // No shot to resolve against → resolveModel falls through to document/default.
     const ref = resolveModel(doc, definitionId, 'image');
     const provider = registry.image(ref.providerId);
-    const base = def.description || def.name;
-    const prompt = feedback ? `${base}\n\nFEEDBACK: ${feedback}` : base;
+
+    // Fold in the document-wide (global) qualities so a preview gets the global
+    // style/ambience, then rewrite — same treatment shots get.
+    const defRegistry = new DefinitionRegistry(doc.definitions);
+    let structured = buildDefinitionPrompt(defRegistry, definitionId);
+    if (feedback) structured = `${structured}\nFEEDBACK: ${feedback}`;
+    const prompt = await rewritePrompt('image', { structured }, rewriteFn(registry, doc, definitionId, 'image'));
+
     const result = await provider.generate({ model: ref.model, prompt, referenceImages: [] });
 
     const variant: ShotVariant = {
       id: `${definitionId}-v${def.visual?.length ?? 0}`,
       imageUrl: result.url,
-      usedPrompt: { user: prompt, structured: prompt, imageRefs: [] },
+      usedPrompt: { user: def.description || def.name, structured, rewritten: prompt, imageRefs: [] },
     };
     def.visual = [variant];
     yield { type: 'variant', definitionId, imageUrl: result.url };

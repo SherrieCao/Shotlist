@@ -96,7 +96,7 @@ export { serializeProject, parseProject } from './serialize/io.js';
 
 // --- Compilation (§4.3) ---
 export type { CompiledPrompt } from './compile/types.js';
-export { buildStructuredPrompt, effectiveDefinitions } from './compile/structured.js';
+export { buildStructuredPrompt, buildDefinitionPrompt, effectiveDefinitions } from './compile/structured.js';
 export type {
   TextCompletionInput,
   TextCompletionFn,
