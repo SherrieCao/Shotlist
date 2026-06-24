@@ -70,7 +70,13 @@ export class FalVideoProvider implements VideoProvider {
     const submit = await fetch(`https://queue.fal.run/${req.model}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...auth },
-      body: JSON.stringify({ prompt: req.prompt, ...(req.image ? { image_url: req.image } : {}) }),
+      // image-to-video models take `image_url` (first frame); reference-to-video
+      // models (e.g. seedance) take `image_urls` (array). Send both as available.
+      body: JSON.stringify({
+        prompt: req.prompt,
+        ...(req.image ? { image_url: req.image } : {}),
+        ...(req.referenceImages && req.referenceImages.length > 0 ? { image_urls: req.referenceImages } : {}),
+      }),
     });
     if (!submit.ok) throw await providerHttpError('fal', submit);
     const job = (await submit.json()) as { status_url?: string; response_url?: string };

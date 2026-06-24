@@ -31,8 +31,10 @@ export interface ImageRequest {
 export interface VideoRequest {
   model: string;
   prompt: string;
-  /** First-frame / conditioning image. */
+  /** First-frame / conditioning image (image-to-video models). */
   image?: string;
+  /** Reference images: the first frame + the shot's definition visuals (reference-to-video models). */
+  referenceImages?: readonly string[];
   /** Whether to synthesize audio (provider-dependent). */
   audio?: boolean;
 }

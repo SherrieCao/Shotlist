@@ -159,10 +159,14 @@ async function* generateVideo(
     feedback: opts.feedback,
   });
   const variant = activeVariant(shot);
+  // References = the first frame + the shot's definition visuals (for
+  // reference-to-video models). The first frame doubles as image-to-video input.
+  const referenceImages = [...new Set([variant.imageUrl, ...compiled.imageRefs].filter((u): u is string => Boolean(u)))].slice(0, 4);
   const result = await provider.generate({
     model: ref.model,
     prompt: compiled.rewritten ?? compiled.structured,
     image: variant.imageUrl,
+    referenceImages,
     audio: provider.supportsAudio,
   });
 
