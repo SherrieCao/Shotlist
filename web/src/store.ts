@@ -34,6 +34,7 @@ interface AppState {
   syncFromEditor: (pm: PMDoc) => void;
 
   generateShot: (shotId: string, kind: 'image' | 'video') => Promise<void>;
+  generateVideo: (shotId: string, opts?: { resolution?: string; duration?: string }) => Promise<void>;
   regenerateShot: (shotId: string, kind: 'image' | 'video', feedback?: string) => Promise<void>;
   setActiveVariant: (shotId: string, index: number) => void;
   setShotMedia: (shotId: string, dataUri: string, kind: 'image' | 'video') => void;
@@ -145,6 +146,8 @@ export const useStore = create<AppState>()((set, get) => {
       definitionId?: string;
       feedback?: string;
       variantMode?: 'add' | 'replace';
+      resolution?: string;
+      duration?: string;
       kind: 'image' | 'video';
     },
     busyKey: string,
@@ -153,8 +156,11 @@ export const useStore = create<AppState>()((set, get) => {
     await api.saveProject(get().doc!).catch(() => undefined);
     set((s) => ({ busy: { ...s.busy, [busyKey]: true } }));
     try {
+      // Use the request's explicit fidelity/length if given, else the saved default.
       const videoOpts =
-        req.kind === 'video' ? { resolution: get().videoResolution, duration: get().videoDuration } : {};
+        req.kind === 'video'
+          ? { resolution: req.resolution ?? get().videoResolution, duration: req.duration ?? get().videoDuration }
+          : {};
       await api.generate({ ...req, ...videoOpts }, applyEvent);
     } finally {
       set((s) => ({ busy: { ...s.busy, [busyKey]: false } }));
@@ -194,6 +200,8 @@ export const useStore = create<AppState>()((set, get) => {
     },
 
     generateShot: (shotId, kind) => runGeneration({ shotId, kind }, shotId),
+    generateVideo: (shotId, opts) =>
+      runGeneration({ shotId, kind: 'video', resolution: opts?.resolution, duration: opts?.duration }, shotId),
     regenerateShot: (shotId, kind, feedback) =>
       runGeneration({ shotId, kind, feedback, variantMode: 'add' }, shotId),
     setActiveVariant: (shotId, index) =>

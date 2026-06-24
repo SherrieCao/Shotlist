@@ -927,3 +927,13 @@
   align-items: center;
   justify-content: center;
 }
+
+/* fidelity/length selects in the video pane */
+.pane-actions select {
+  font-size: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 1px 2px;
+  background: var(--surface);
+  color: var(--text);
+}

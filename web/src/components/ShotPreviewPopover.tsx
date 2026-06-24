@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { findShotInDoc, useStore } from '../store';
 import { readAsDataUri } from '../upload';
+import { videoPreset } from '../videoPresets';
 
 /** A real video URL (not the Mock SVG poster, which is a data:image). */
 function isRealVideo(url: string | undefined): boolean {
@@ -17,10 +18,17 @@ export function ShotPreviewPopover({ shotId, onClose }: { shotId: string; onClos
   const shot = useStore((s) => findShotInDoc(s.doc, shotId));
   const busy = useStore((s) => s.busy[shotId] ?? false);
   const regenerateShot = useStore((s) => s.regenerateShot);
-  const generateShot = useStore((s) => s.generateShot);
+  const generateVideo = useStore((s) => s.generateVideo);
   const setActiveVariant = useStore((s) => s.setActiveVariant);
   const setShotMedia = useStore((s) => s.setShotMedia);
+  const videoModel = useStore((s) => s.doc?.pipelineConfig.video?.model ?? '');
+  const defaultRes = useStore((s) => s.videoResolution);
+  const defaultDur = useStore((s) => s.videoDuration);
+  const setVideoResolution = useStore((s) => s.setVideoResolution);
+  const setVideoDuration = useStore((s) => s.setVideoDuration);
   const [feedback, setFeedback] = useState('');
+  const [res, setRes] = useState(defaultRes);
+  const [dur, setDur] = useState(defaultDur);
 
   if (!shot) return null;
   const variant = shot.variants[shot.activeVariant];
@@ -28,12 +36,22 @@ export function ShotPreviewPopover({ shotId, onClose }: { shotId: string; onClos
   const videoUrl = variant?.videoUrl;
   const hasImage = Boolean(imageUrl);
 
+  const preset = videoPreset(videoModel);
+  const resolutions = preset.resolutions.includes(res) ? preset.resolutions : [res, ...preset.resolutions];
+  const durations = preset.durations.includes(dur) ? preset.durations : [dur, ...preset.durations];
+
   const submitFeedback = () => {
     const t = feedback.trim();
     if (t) {
       void regenerateShot(shotId, 'image', t);
       setFeedback('');
     }
+  };
+
+  const runVideo = () => {
+    setVideoResolution(res); // remember as the default for next time
+    setVideoDuration(dur);
+    void generateVideo(shotId, { resolution: res, duration: dur });
   };
 
   return (
@@ -97,12 +115,26 @@ export function ShotPreviewPopover({ shotId, onClose }: { shotId: string; onClos
             )}
           </div>
           <div className="pane-actions">
+            <select value={res} disabled={!hasImage} onChange={(e) => setRes(e.target.value)} title="Fidelity">
+              {resolutions.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+            <select value={dur} disabled={!hasImage} onChange={(e) => setDur(e.target.value)} title="Length">
+              {durations.map((d) => (
+                <option key={d} value={d}>
+                  {d}s
+                </option>
+              ))}
+            </select>
             <button
               disabled={busy || !hasImage}
               title={hasImage ? '' : 'Generate the first frame first'}
               onMouseDown={(e) => {
                 e.preventDefault();
-                void generateShot(shotId, 'video');
+                runVideo();
               }}
             >
               {busy ? '…' : isRealVideo(videoUrl) ? '↻ Regenerate' : '▶ Generate video'}

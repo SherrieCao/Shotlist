@@ -11,55 +11,6 @@ const STEPS: { key: keyof PipelineConfig; label: string; modality: 'text' | 'ima
   { key: 'video', label: 'Video generation', modality: 'video' },
 ];
 
-// Common video-model presets (fidelity + length). Free choice still allowed.
-const VIDEO_PRESETS: { match: string; resolutions: string[]; durations: string[] }[] = [
-  { match: 'seedance', resolutions: ['480p', '720p'], durations: ['4', '5', '6', '8', '10', '12', '15'] },
-  { match: 'kling', resolutions: ['720p', '1080p'], durations: ['5', '10'] },
-  { match: 'veo', resolutions: ['720p', '1080p'], durations: ['4', '6', '8'] },
-  { match: 'hailuo', resolutions: ['512p', '768p'], durations: ['6', '10'] },
-  { match: 'wan', resolutions: ['480p', '720p'], durations: ['5'] },
-];
-const GENERIC_VIDEO_PRESET = { resolutions: ['480p', '720p', '1080p'], durations: ['4', '5', '8', '10'] };
-
-function videoPreset(model: string) {
-  const m = model.toLowerCase();
-  return VIDEO_PRESETS.find((p) => m.includes(p.match)) ?? GENERIC_VIDEO_PRESET;
-}
-
-function VideoOutput() {
-  const videoModel = useStore((s) => s.doc?.pipelineConfig.video?.model ?? '');
-  const resolution = useStore((s) => s.videoResolution);
-  const duration = useStore((s) => s.videoDuration);
-  const setRes = useStore((s) => s.setVideoResolution);
-  const setDur = useStore((s) => s.setVideoDuration);
-
-  const preset = videoPreset(videoModel);
-  const resolutions = preset.resolutions.includes(resolution) ? preset.resolutions : [resolution, ...preset.resolutions];
-  const durations = preset.durations.includes(duration) ? preset.durations : [duration, ...preset.durations];
-
-  return (
-    <div className="set-step-row">
-      <label>Fidelity · length</label>
-      <div className="set-step-controls">
-        <select value={resolution} onChange={(e) => setRes(e.target.value)}>
-          {resolutions.map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
-        </select>
-        <select value={duration} onChange={(e) => setDur(e.target.value)}>
-          {durations.map((d) => (
-            <option key={d} value={d}>
-              {d}s
-            </option>
-          ))}
-        </select>
-      </div>
-    </div>
-  );
-}
-
 function ProviderKeys() {
   const catalog = useStore((s) => s.catalog);
   const settings = useStore((s) => s.settings);
@@ -201,10 +152,6 @@ export function SettingsPopover() {
         {STEPS.map((s) => (
           <StepRow key={s.key} step={s} />
         ))}
-
-        <h3>Video output</h3>
-        <p className="hint">Presets follow the selected video model; passed to the model when it supports them.</p>
-        <VideoOutput />
 
         <h3>Display</h3>
         <label className="toggle">
