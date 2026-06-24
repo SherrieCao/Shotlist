@@ -10,8 +10,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export class FalImageProvider implements ImageProvider {
   readonly id = 'fal';
-  // Only the first reference image is forwarded below, so declare 1 honestly.
-  readonly maxReferenceImages = 1;
+  readonly maxReferenceImages = 4;
   readonly models: readonly string[];
   constructor(
     private readonly getKey: () => string | undefined,
@@ -23,12 +22,16 @@ export class FalImageProvider implements ImageProvider {
   async generate(req: ImageRequest): Promise<MediaResult> {
     const key = this.getKey();
     if (!key) throw new Error('no API key for fal');
+    const refs = req.referenceImages ?? [];
     const res = await fetch(`https://fal.run/${req.model}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Key ${key}` },
+      // fal image models disagree on the field name: edit/multi-ref models
+      // (nano-banana) take `image_urls` (array); single-image models (kontext)
+      // take `image_url`. Send both when refs exist; models ignore the extra one.
       body: JSON.stringify({
         prompt: req.prompt,
-        ...(req.referenceImages && req.referenceImages.length > 0 ? { image_url: req.referenceImages[0] } : {}),
+        ...(refs.length > 0 ? { image_url: refs[0], image_urls: refs } : {}),
       }),
     });
     if (!res.ok) throw await providerHttpError('fal', res);
