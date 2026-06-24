@@ -1,21 +1,18 @@
+import { useState } from 'react';
 import type { Definition, HashtagKind, MentionKind } from '@shotlist/core';
 import { useStore } from '../store';
 
 const MENTION_KINDS: MentionKind[] = ['character', 'scene', 'ingredient', 'frame'];
 const HASHTAG_KINDS: HashtagKind[] = ['style', 'camera', 'composition', 'ambience'];
 
-function DefRow({ def }: { def: Definition }) {
+function DefEditor({ def, onClose }: { def: Definition; onClose: () => void }) {
   const update = useStore((s) => s.updateDefinition);
   const remove = useStore((s) => s.removeDefinition);
   const kinds = def.sigil === '@' ? MENTION_KINDS : HASHTAG_KINDS;
 
   return (
-    <div className="def">
-      <div className="def-head">
-        <span className="def-sigil">{def.sigil}</span>
-        {def.name} <span className="def-kind">{def.kind}</span>
-      </div>
-      <div style={{ display: 'flex', gap: 'var(--s-1)', marginTop: 'var(--s-1)' }}>
+    <div className="def-pop" onMouseLeave={onClose}>
+      <div className="def-pop-row">
         <select
           value={def.sigil}
           onChange={(e) => {
@@ -40,36 +37,45 @@ function DefRow({ def }: { def: Definition }) {
           <option value="local">local</option>
         </select>
       </div>
-      <input value={def.name} onChange={(e) => update(def.id, { name: e.target.value })} placeholder="name" />
+      <input value={def.name} placeholder="name" onChange={(e) => update(def.id, { name: e.target.value })} />
       <textarea
         value={def.description}
         rows={2}
-        onChange={(e) => update(def.id, { description: e.target.value })}
         placeholder="description"
+        onChange={(e) => update(def.id, { description: e.target.value })}
       />
-      <button className="ghost" style={{ marginTop: 'var(--s-1)' }} onClick={() => remove(def.id)}>
+      <button className="ghost" onClick={() => remove(def.id)}>
         Remove
       </button>
     </div>
   );
 }
 
-export function DefinitionsPanel() {
+function DefChip({ def }: { def: Definition }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="def-chip-wrap">
+      <button className={`def-chip ${def.sigil === '@' ? 'mention' : 'hashtag'}`} onClick={() => setOpen((v) => !v)}>
+        <span className="def-chip-kind">{def.kind}</span>
+        {def.sigil}
+        {def.name}
+      </button>
+      {open && <DefEditor def={def} onClose={() => setOpen(false)} />}
+    </span>
+  );
+}
+
+export function DefinitionChips() {
   const defs = useStore((s) => s.doc?.definitions ?? []);
   const add = useStore((s) => s.addDefinition);
   return (
-    <div>
-      <h2>Definitions</h2>
+    <div className="def-chips">
       {defs.map((d) => (
-        <DefRow key={d.id} def={d} />
+        <DefChip key={d.id} def={d} />
       ))}
-      <button onClick={add} style={{ marginTop: 'var(--s-2)' }}>
-        + Definition
+      <button className="def-add" onClick={add}>
+        + definition
       </button>
-      <p className="hint">
-        @mentions are nouns (character, scene…), #hashtags are adjectives (style, camera…). Reference them by name
-        in a shot to pull in their description and keep generations consistent.
-      </p>
     </div>
   );
 }

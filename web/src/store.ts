@@ -3,36 +3,29 @@
 import type {
   Definition,
   DocumentNode,
-  HeadingNode,
-  Inline,
-  ParagraphNode,
+  HashtagKind,
+  MentionKind,
   ShotInline,
   ShotStatus,
 } from '@shotlist/core';
 import { create } from 'zustand';
 import { api, type GenEvent, type ProviderInfo, type SettingsStatus } from './api';
-
-type Panel = 'definitions' | 'settings';
+import { tiptapToCore, type PMDoc } from './editor/convert';
 
 interface AppState {
   doc: DocumentNode | null;
   providers: ProviderInfo[];
   settings: SettingsStatus;
   busy: Record<string, boolean>;
-  panel: Panel;
   loaded: boolean;
 
   load: () => Promise<void>;
-  setPanel: (p: Panel) => void;
 
-  setShotPrompt: (shotId: string, text: string) => void;
-  setHeadingText: (blockId: string, text: string) => void;
-  setTextRun: (blockId: string, inlineId: string, text: string) => void;
-
-  insertShotAfter: (blockId: string) => void;
-  insertHeadingAfter: (blockId: string) => void;
+  /** Sync the document from the editor's ProseMirror JSON (structure + promptText). */
+  syncFromEditor: (pm: PMDoc) => void;
 
   addDefinition: () => void;
+  addDefinitionOfKind: (sigil: '@' | '#', kind: MentionKind | HashtagKind) => string;
   updateDefinition: (id: string, patch: Partial<Definition>) => void;
   removeDefinition: (id: string) => void;
 
@@ -45,16 +38,9 @@ interface AppState {
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
-function newId(prefix: string): string {
-  return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
-}
-
-function clone(doc: DocumentNode): DocumentNode {
-  return structuredClone(doc);
-}
-
-/** Find a shot by id within a (mutable) document. */
-function findShot(doc: DocumentNode, shotId: string): ShotInline | undefined {
+/** Find a shot by id in a document. */
+export function findShotInDoc(doc: DocumentNode | null, shotId: string): ShotInline | undefined {
+  if (!doc) return undefined;
   for (const block of doc.children) {
     if (block.type !== 'paragraph') continue;
     for (const inline of block.inlines) {
@@ -65,12 +51,7 @@ function findShot(doc: DocumentNode, shotId: string): ShotInline | undefined {
 }
 
 export const useStore = create<AppState>()((set, get) => {
-  /** Apply a mutation to a cloned doc, set it, and (optionally) debounce-save. */
-  function mutate(fn: (doc: DocumentNode) => void, save = true): void {
-    const current = get().doc;
-    if (!current) return;
-    const next = clone(current);
-    fn(next);
+  function setDoc(next: DocumentNode, save = true): void {
     set({ doc: next });
     if (save) {
       clearTimeout(saveTimer);
@@ -80,10 +61,19 @@ export const useStore = create<AppState>()((set, get) => {
     }
   }
 
+  /** Clone-mutate-set (used by definition edits + generation events). */
+  function mutate(fn: (doc: DocumentNode) => void, save = true): void {
+    const current = get().doc;
+    if (!current) return;
+    const next = structuredClone(current);
+    fn(next);
+    setDoc(next, save);
+  }
+
   function applyEvent(e: GenEvent): void {
     if (!e.shotId) return;
     mutate((doc) => {
-      const shot = findShot(doc, e.shotId!);
+      const shot = findShotInDoc(doc, e.shotId!);
       if (!shot) return;
       if (e.type === 'status' && e.status) shot.status = e.status as ShotStatus;
       if (e.type === 'variant') {
@@ -96,7 +86,12 @@ export const useStore = create<AppState>()((set, get) => {
     }, false);
   }
 
-  async function runGeneration(req: { shotId?: string; paragraphId?: string; kind: 'image' | 'video' }, busyKey: string) {
+  async function runGeneration(
+    req: { shotId?: string; paragraphId?: string; kind: 'image' | 'video' },
+    busyKey: string,
+  ): Promise<void> {
+    // Make sure the server has the current document before generating.
+    await api.saveProject(get().doc!).catch(() => undefined);
     set((s) => ({ busy: { ...s.busy, [busyKey]: true } }));
     try {
       await api.generate(req, applyEvent);
@@ -111,7 +106,6 @@ export const useStore = create<AppState>()((set, get) => {
     providers: [],
     settings: {},
     busy: {},
-    panel: 'definitions',
     loaded: false,
 
     async load() {
@@ -123,65 +117,29 @@ export const useStore = create<AppState>()((set, get) => {
       set({ doc, providers, settings, loaded: true });
     },
 
-    setPanel: (panel) => set({ panel }),
+    syncFromEditor: (pm) => {
+      const current = get().doc;
+      if (!current) return;
+      setDoc(tiptapToCore(pm, current));
+    },
 
-    setShotPrompt: (shotId, text) =>
-      mutate((doc) => {
-        const shot = findShot(doc, shotId);
-        if (shot && shot.promptText !== text) {
-          shot.promptText = text;
-          if (shot.status === 'image-ready' || shot.status === 'video-ready') shot.status = 'outdated';
-        }
-      }),
+    addDefinition: () => get().addDefinitionOfKind('@', 'character'),
 
-    setHeadingText: (blockId, text) =>
-      mutate((doc) => {
-        const block = doc.children.find((b) => b.id === blockId);
-        if (block?.type === 'heading') block.text = text;
-      }),
-
-    setTextRun: (blockId, inlineId, text) =>
-      mutate((doc) => {
-        const block = doc.children.find((b) => b.id === blockId);
-        if (block?.type !== 'paragraph') return;
-        const run = block.inlines.find((i) => i.id === inlineId);
-        if (run?.type === 'text') run.text = text;
-      }),
-
-    insertShotAfter: (blockId) =>
-      mutate((doc) => {
-        const index = doc.children.findIndex((b) => b.id === blockId);
-        const shot: ShotInline = {
-          type: 'shot',
-          id: newId('shot'),
-          promptText: 'describe the shot…',
-          variants: [{ id: newId('var') }],
-          activeVariant: 0,
-          status: 'idle',
-        };
-        const para: ParagraphNode = { type: 'paragraph', id: newId('p'), inlines: [shot as Inline] };
-        doc.children.splice(index + 1, 0, para);
-      }),
-
-    insertHeadingAfter: (blockId) =>
-      mutate((doc) => {
-        const index = doc.children.findIndex((b) => b.id === blockId);
-        const heading: HeadingNode = { type: 'heading', id: newId('h'), level: 2, text: 'New section' };
-        doc.children.splice(index + 1, 0, heading);
-      }),
-
-    addDefinition: () =>
+    addDefinitionOfKind: (sigil, kind) => {
+      const name = `new_${kind}`;
       mutate((doc) => {
         const def: Definition = {
-          id: newId('def'),
-          sigil: '@',
-          kind: 'character',
-          name: 'newName',
+          id: `def-${crypto.randomUUID().slice(0, 8)}`,
+          sigil,
+          kind,
+          name,
           description: 'description…',
           scope: 'global',
-        };
+        } as Definition;
         doc.definitions.push(def);
-      }),
+      });
+      return name;
+    },
 
     updateDefinition: (id, patch) =>
       mutate((doc) => {
