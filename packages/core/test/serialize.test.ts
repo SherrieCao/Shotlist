@@ -90,4 +90,23 @@ describe('validation', () => {
     const bad = { ...richDoc(), definitions: [{ id: 'd', sigil: '#', kind: 'character', name: 'x', description: 'y', scope: 'local' }] };
     expect(() => validateDocument(bad)).toThrow(/definitions\[0\]\.kind/);
   });
+
+  it('rejects a heading-scoped definition without scopeHeadingId', () => {
+    const bad = {
+      ...richDoc(),
+      definitions: [{ id: 'd', sigil: '@', kind: 'character', name: 'x', description: 'y', scope: 'heading' }],
+    };
+    expect(() => validateDocument(bad)).toThrow(/scopeHeadingId/);
+  });
+
+  it('rejects a shot with no variants', () => {
+    const doc = richDoc() as unknown as { children: { inlines?: { type: string; variants?: unknown[] }[] }[] };
+    const shot = doc.children[1]!.inlines!.find((i) => i.type === 'shot')!;
+    shot.variants = [];
+    expect(() => validateDocument(doc)).toThrow(/at least one variant/);
+  });
+
+  it('rejects an unsupported schemaVersion', () => {
+    expect(() => parseProject(JSON.stringify({ schemaVersion: 99, document: richDoc() }))).toThrow(/schemaVersion/);
+  });
 });

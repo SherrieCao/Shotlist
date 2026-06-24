@@ -207,21 +207,26 @@ async function* generateDefinition(
   }
   yield { type: 'status', definitionId, status: 'generating-image' };
 
-  // No shot to resolve against → resolveModel falls through to document/default.
-  const ref = resolveModel(doc, definitionId, 'image');
-  const provider = registry.image(ref.providerId);
-  const base = def.description || def.name;
-  const prompt = feedback ? `${base}\n\nFEEDBACK: ${feedback}` : base;
-  const result = await provider.generate({ model: ref.model, prompt, referenceImages: [] });
+  try {
+    // No shot to resolve against → resolveModel falls through to document/default.
+    const ref = resolveModel(doc, definitionId, 'image');
+    const provider = registry.image(ref.providerId);
+    const base = def.description || def.name;
+    const prompt = feedback ? `${base}\n\nFEEDBACK: ${feedback}` : base;
+    const result = await provider.generate({ model: ref.model, prompt, referenceImages: [] });
 
-  const variant: ShotVariant = {
-    id: `${definitionId}-v${def.visual?.length ?? 0}`,
-    imageUrl: result.url,
-    usedPrompt: { user: prompt, structured: prompt, imageRefs: [] },
-  };
-  def.visual = [variant];
-  yield { type: 'variant', definitionId, imageUrl: result.url };
-  yield { type: 'status', definitionId, status: 'image-ready' };
+    const variant: ShotVariant = {
+      id: `${definitionId}-v${def.visual?.length ?? 0}`,
+      imageUrl: result.url,
+      usedPrompt: { user: prompt, structured: prompt, imageRefs: [] },
+    };
+    def.visual = [variant];
+    yield { type: 'variant', definitionId, imageUrl: result.url };
+    yield { type: 'status', definitionId, status: 'image-ready' };
+  } catch (err) {
+    yield { type: 'status', definitionId, status: 'error' };
+    yield { type: 'error', definitionId, message: (err as Error).message };
+  }
 }
 
 /** Shot ids of a paragraph, in document order. */

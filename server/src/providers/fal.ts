@@ -3,11 +3,13 @@
  * Key is read lazily. UNTESTED without a live key — verify against a real key.
  */
 
+import { providerHttpError } from './httpError.js';
 import type { ImageProvider, ImageRequest, MediaResult } from './types.js';
 
 export class FalImageProvider implements ImageProvider {
   readonly id = 'fal';
-  readonly maxReferenceImages = 4;
+  // Only the first reference image is forwarded below, so declare 1 honestly.
+  readonly maxReferenceImages = 1;
   readonly models: readonly string[];
   constructor(
     private readonly getKey: () => string | undefined,
@@ -27,7 +29,7 @@ export class FalImageProvider implements ImageProvider {
         ...(req.referenceImages && req.referenceImages.length > 0 ? { image_url: req.referenceImages[0] } : {}),
       }),
     });
-    if (!res.ok) throw new Error(`fal ${res.status}: ${await res.text()}`);
+    if (!res.ok) throw await providerHttpError('fal', res);
     const data = (await res.json()) as { images?: { url?: string }[] };
     const url = data.images?.[0]?.url;
     if (!url) throw new Error('fal: no image in response');

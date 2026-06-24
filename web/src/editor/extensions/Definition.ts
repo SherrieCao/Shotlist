@@ -14,6 +14,7 @@ export const Definition = Node.create({
   group: 'block',
   content: 'inline*',
   defining: true,
+  isolating: true,
   draggable: true,
 
   addAttributes() {

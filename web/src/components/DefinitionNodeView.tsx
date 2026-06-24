@@ -1,5 +1,5 @@
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { PreviewPopover } from './PreviewPopover';
 
@@ -28,6 +28,10 @@ export function DefinitionNodeView({ node, updateAttributes }: NodeViewProps) {
 
   const [menu, setMenu] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  // Local draft so typing the name doesn't fire a PM transaction per keystroke
+  // (which can remount the NodeView and drop the input's caret). Commit on blur.
+  const [nameDraft, setNameDraft] = useState(name);
+  useEffect(() => setNameDraft(name), [name]);
 
   return (
     <NodeViewWrapper className={`def-line ${sigil === '@' ? 'mention' : 'hashtag'}`}>
@@ -67,9 +71,12 @@ export function DefinitionNodeView({ node, updateAttributes }: NodeViewProps) {
         <span className="def-sigil">{sigil}</span>
         <input
           className="def-name-input"
-          value={name}
-          size={Math.max(name.length, 4)}
-          onChange={(e) => updateAttributes({ name: e.target.value })}
+          value={nameDraft}
+          size={Math.max(nameDraft.length, 4)}
+          onChange={(e) => setNameDraft(e.target.value)}
+          onBlur={() => {
+            if (nameDraft !== name) updateAttributes({ name: nameDraft });
+          }}
         />
       </span>
 

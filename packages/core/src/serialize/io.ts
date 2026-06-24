@@ -33,7 +33,13 @@ export function parseProject(input: string | unknown): DocumentNode {
     'document' in value &&
     'schemaVersion' in value
   ) {
-    return validateDocument((value as { document: unknown }).document);
+    const env = value as { schemaVersion: unknown; document: unknown };
+    if (env.schemaVersion !== SCHEMA_VERSION) {
+      throw new SerializationError(
+        `unsupported schemaVersion: expected ${SCHEMA_VERSION}, got ${String(env.schemaVersion)}`,
+      );
+    }
+    return validateDocument(env.document);
   }
   return validateDocument(value);
 }

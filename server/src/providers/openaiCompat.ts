@@ -7,6 +7,7 @@
  * UNTESTED without a live key — verify against a real provider.
  */
 
+import { providerHttpError } from './httpError.js';
 import type { ImageProvider, ImageRequest, MediaResult, TextProvider, TextRequest } from './types.js';
 
 type GetKey = () => string | undefined;
@@ -36,7 +37,7 @@ export class OpenAICompatTextProvider implements TextProvider {
         ],
       }),
     });
-    if (!res.ok) throw new Error(`${this.id} text ${res.status}: ${await res.text()}`);
+    if (!res.ok) throw await providerHttpError(this.id, res);
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     return data.choices?.[0]?.message?.content ?? '';
   }
@@ -62,7 +63,7 @@ export class OpenAICompatImageProvider implements ImageProvider {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({ model: req.model, prompt: req.prompt, n: 1 }),
     });
-    if (!res.ok) throw new Error(`${this.id} image ${res.status}: ${await res.text()}`);
+    if (!res.ok) throw await providerHttpError(this.id, res);
     const data = (await res.json()) as { data?: { url?: string; b64_json?: string }[] };
     const item = data.data?.[0];
     if (item?.url) return { url: item.url, mime: 'image/png' };

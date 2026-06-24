@@ -55,7 +55,11 @@ export function buildApp(ctx: AppContext): express.Express {
   });
 
   api.put('/config', (req, res) => {
-    ctx.store.get().pipelineConfig = req.body ?? {};
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      res.status(400).json({ error: 'pipelineConfig must be an object' });
+      return;
+    }
+    ctx.store.set({ ...ctx.store.get(), pipelineConfig: req.body });
     res.json({ ok: true });
   });
 

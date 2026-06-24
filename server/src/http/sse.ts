@@ -9,8 +9,13 @@ export async function streamSse(res: Response, events: AsyncIterable<unknown>): 
     Connection: 'keep-alive',
   });
   res.flushHeaders?.();
-  for await (const event of events) {
-    res.write(`data: ${JSON.stringify(event)}\n\n`);
+  try {
+    for await (const event of events) {
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
+    }
+  } catch (err) {
+    // Headers are already sent — surface the error in-stream rather than hang.
+    res.write(`data: ${JSON.stringify({ type: 'error', message: (err as Error).message })}\n\n`);
   }
   res.write('event: end\ndata: {}\n\n');
   res.end();

@@ -120,11 +120,15 @@ function validateVariant(v: unknown, path: string): ShotVariant {
 function validateDefinition(v: unknown, path: string): Definition {
   const o = asObject(v, path);
   const sigil = oneOf<Sigil>(o.sigil, `${path}.sigil`, ['@', '#']);
+  const scope = oneOf<DefinitionScope>(o.scope, `${path}.scope`, SCOPES);
+  if (scope === 'heading' && o.scopeHeadingId === undefined) {
+    fail(`${path}.scopeHeadingId`, 'required when scope is "heading"');
+  }
   const base = {
     id: asString(o.id, `${path}.id`),
     name: asString(o.name, `${path}.name`),
     description: asString(o.description, `${path}.description`),
-    scope: oneOf<DefinitionScope>(o.scope, `${path}.scope`, SCOPES),
+    scope,
     ...(o.scopeHeadingId !== undefined
       ? { scopeHeadingId: asString(o.scopeHeadingId, `${path}.scopeHeadingId`) }
       : {}),
@@ -153,18 +157,27 @@ function validateInline(v: unknown, path: string): Inline {
         audioKind: oneOf(o.audioKind, `${path}.audioKind`, AUDIO_KINDS),
         description: asString(o.description, `${path}.description`),
       };
-    case 'shot':
+    case 'shot': {
+      const variants = asArray(o.variants, `${path}.variants`).map((x, i) =>
+        validateVariant(x, `${path}.variants[${i}]`),
+      );
+      if (variants.length === 0) fail(`${path}.variants`, 'expected at least one variant');
+      const activeVariant = asNumber(o.activeVariant, `${path}.activeVariant`);
+      if (activeVariant < 0 || activeVariant >= variants.length) {
+        fail(`${path}.activeVariant`, `out of range for ${variants.length} variant(s)`);
+      }
       return {
         type,
         id,
         promptText: asString(o.promptText, `${path}.promptText`),
-        variants: asArray(o.variants, `${path}.variants`).map((x, i) => validateVariant(x, `${path}.variants[${i}]`)),
-        activeVariant: asNumber(o.activeVariant, `${path}.activeVariant`),
+        variants,
+        activeVariant,
         status: oneOf(o.status, `${path}.status`, STATUSES),
         ...(o.modelOverride !== undefined
           ? { modelOverride: validatePipelineConfig(o.modelOverride, `${path}.modelOverride`) }
           : {}),
       };
+    }
   }
 }
 
