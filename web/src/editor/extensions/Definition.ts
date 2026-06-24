@@ -1,6 +1,7 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import { DefinitionNodeView } from '../../components/DefinitionNodeView';
+import { exitToNewParagraph } from '../exitOnEnter';
 
 /**
  * A definition — a built-in document line: `[type pill] @name = [preview] desc`.
@@ -35,10 +36,10 @@ export const Definition = Node.create({
     return ['div', mergeAttributes(HTMLAttributes, { 'data-definition-id': HTMLAttributes.definitionId, class: 'def-line' }), 0];
   },
 
-  // Enter inserts a line break inside the description (rather than splitting it).
+  // Enter exits the definition into a new paragraph below (Shift+Enter = line break inside).
   addKeyboardShortcuts() {
     return {
-      Enter: () => (this.editor.isActive('definition') ? this.editor.commands.setHardBreak() : false),
+      Enter: () => exitToNewParagraph(this.editor, 'definition'),
     };
   },
 

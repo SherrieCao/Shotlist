@@ -1,6 +1,7 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import { ShotNodeView } from '../../components/ShotNodeView';
+import { exitToNewParagraph } from '../exitOnEnter';
 
 /**
  * A shot — a block node whose inline content is the shot's promptText. The
@@ -34,10 +35,10 @@ export const Shot = Node.create({
     return ['div', mergeAttributes(HTMLAttributes, { class: 'shot-block' }), 0];
   },
 
-  // Enter inserts a line break inside the shot's text (rather than splitting it).
+  // Enter exits the shot into a new paragraph below (Shift+Enter = line break inside).
   addKeyboardShortcuts() {
     return {
-      Enter: () => (this.editor.isActive('shot') ? this.editor.commands.setHardBreak() : false),
+      Enter: () => exitToNewParagraph(this.editor, 'shot'),
     };
   },
 
