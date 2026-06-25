@@ -9,7 +9,7 @@
  * headless equivalent the core operates on.)
  */
 
-import { isParagraph, isShot } from '../ast/guards.js';
+import { isHeading, isParagraph, isShot } from '../ast/guards.js';
 import type { DocumentNode, NodeId, ParagraphNode, ShotInline } from '../ast/types.js';
 import type { DefinitionRegistry } from '../definitions/registry.js';
 import { headingContextAt, resolveDefinition } from '../definitions/scope.js';
@@ -105,6 +105,33 @@ export function referencedDefinitions(
     if (definition && !seen.has(definition.id)) {
       seen.add(definition.id);
       out.push(definition);
+    }
+  }
+  return out;
+}
+
+/**
+ * Definitions referenced in the text of the active ancestor headings — they
+ * apply to every shot in that section. This is how a top-defined definition is
+ * "used at heading level": tag a heading (e.g. `## Act 2 #noir`) and it covers
+ * the whole section; reference the same definition in several headings to reuse
+ * it. Returned in heading order (shallow → deep), dangling refs dropped.
+ */
+export function headingReferencedDefinitions(
+  doc: DocumentNode,
+  registry: DefinitionRegistry,
+  headingContext: readonly NodeId[],
+): Definition[] {
+  const seen = new Set<NodeId>();
+  const out: Definition[] = [];
+  for (const headingId of headingContext) {
+    const block = doc.children.find((b) => b.id === headingId);
+    if (!block || !isHeading(block)) continue;
+    for (const { definition } of resolveReferences(registry, parseReferences(block.text), headingContext)) {
+      if (definition && !seen.has(definition.id)) {
+        seen.add(definition.id);
+        out.push(definition);
+      }
     }
   }
   return out;

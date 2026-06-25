@@ -87,6 +87,42 @@ describe('buildStructuredPrompt', () => {
     const structured = buildStructuredPrompt(d, new DefinitionRegistry(d.definitions), 'shot-1');
     expect(structured).toBe('DESCRIPTION: @Hedgehog driving his @bus #3D');
   });
+
+  it('applies a definition referenced in an ancestor heading to that section only', () => {
+    const noir: Definition = {
+      id: 'd-noir',
+      sigil: '#',
+      kind: 'style',
+      name: 'noir',
+      description: 'high-contrast film noir',
+      scope: 'local',
+    };
+    const mk = (id: string, text: string): ShotInline => ({
+      id,
+      type: 'shot',
+      promptText: text,
+      variants: [{ id: `${id}-v` }],
+      activeVariant: 0,
+      status: 'idle',
+    });
+    const d: DocumentNode = {
+      id: 'doc-h',
+      pipelineConfig: {},
+      definitions: [noir],
+      children: [
+        { type: 'paragraph', id: 'p-a', inlines: [mk('s1', 'before')] },
+        { type: 'heading', id: 'h-2', level: 1, text: 'Act 2 #noir' },
+        { type: 'paragraph', id: 'p-b', inlines: [mk('s2', 'inside')] },
+        { type: 'heading', id: 'h-3', level: 1, text: 'Act 3' },
+        { type: 'paragraph', id: 'p-c', inlines: [mk('s3', 'after')] },
+      ],
+      meta: { createdAt: '2026-06-23T00:00:00.000Z', updatedAt: '2026-06-23T00:00:00.000Z' },
+    };
+    const reg = new DefinitionRegistry(d.definitions);
+    expect(buildStructuredPrompt(d, reg, 's1')).not.toContain('#noir'); // before the heading
+    expect(buildStructuredPrompt(d, reg, 's2')).toContain('Style #noir = high-contrast film noir'); // in Act 2
+    expect(buildStructuredPrompt(d, reg, 's3')).not.toContain('#noir'); // Act 3, out of scope
+  });
 });
 
 describe('rewritePrompt', () => {

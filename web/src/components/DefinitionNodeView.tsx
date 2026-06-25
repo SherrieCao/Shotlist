@@ -59,9 +59,12 @@ export function DefinitionNodeView({ node, updateAttributes }: NodeViewProps) {
                 </option>
               ))}
             </select>
-            <select value={scope} onChange={(e) => updateAttributes({ scope: e.target.value })}>
+            <select
+              value={scope === 'global' ? 'global' : 'local'}
+              title="global = whole document · local = only where you reference it (in a shot, or in a heading to cover that section)"
+              onChange={(e) => updateAttributes({ scope: e.target.value })}
+            >
               <option value="global">global</option>
-              <option value="heading">heading</option>
               <option value="local">local</option>
             </select>
           </span>

@@ -70,8 +70,6 @@ function nodeToDefinition(node: PMNode, prev: Definition | undefined): Definitio
   const name = String(node.attrs?.name ?? prev?.name ?? '');
   const description = pmText(node) || prev?.description || '';
   const scope = scopeOf(node.attrs?.scope, prev?.scope ?? 'global');
-  // scopeHeadingId is bound from document position during the walk (not carried),
-  // so a heading-scoped definition always tracks the section it sits in.
   const base = {
     id: definitionId,
     name,
@@ -188,34 +186,11 @@ export function tiptapToCore(pm: PMDoc, prev: DocumentNode): DocumentNode {
   const children: BlockNode[] = [];
   const definitions: Definition[] = [];
 
-  // Track the active heading per level as we walk (markdown-style nesting), so a
-  // heading-scoped definition binds to the deepest enclosing heading's section.
-  const headingByLevel = new Map<number, string>();
-  const deepestHeadingId = (): string | undefined => {
-    let bestLevel = -1;
-    let bestId: string | undefined;
-    for (const [level, hid] of headingByLevel) {
-      if (level > bestLevel) {
-        bestLevel = level;
-        bestId = hid;
-      }
-    }
-    return bestId;
-  };
-
   for (const node of pm.content ?? []) {
     if (node.type === 'heading') {
-      const level = clampLevel(node.attrs?.level);
-      const hid = id('h');
-      children.push({ type: 'heading', id: hid, level, text: pmText(node) });
-      headingByLevel.set(level, hid);
-      for (const lvl of [...headingByLevel.keys()]) if (lvl > level) headingByLevel.delete(lvl);
+      children.push({ type: 'heading', id: id('h'), level: clampLevel(node.attrs?.level), text: pmText(node) });
     } else if (node.type === 'definition') {
       const def = nodeToDefinition(node, prevDefs.get(String(node.attrs?.definitionId ?? '')));
-      if (def.scope === 'heading') {
-        const bound = deepestHeadingId();
-        if (bound) def.scopeHeadingId = bound;
-      }
       definitions.push(def);
       children.push({ type: 'definition', id: def.id, definitionId: def.id });
     } else if (node.type === 'shot') {
