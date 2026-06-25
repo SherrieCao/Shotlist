@@ -105,4 +105,26 @@ describe('tiptapToCore', () => {
     const shot = restored.children[0]?.type === 'paragraph' ? restored.children[0].inlines[0] : undefined;
     expect(shot).toMatchObject({ id: 'shot-new', status: 'idle' });
   });
+
+  it('binds a heading-scoped definition to the section it sits in', () => {
+    const pm: PMDoc = {
+      type: 'doc',
+      content: [
+        // before any heading → heading scope can't bind
+        { type: 'definition', attrs: { definitionId: 'd-top', sigil: '#', kind: 'style', name: 'topstyle', scope: 'heading' }, content: [{ type: 'text', text: 'top' }] },
+        { type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: 'Act 2' }] },
+        // under Act 2 → binds to it
+        { type: 'definition', attrs: { definitionId: 'd-noir', sigil: '#', kind: 'style', name: 'noir', scope: 'heading' }, content: [{ type: 'text', text: 'high-contrast noir' }] },
+        { type: 'shot', attrs: { shotId: 'a' }, content: [{ type: 'text', text: 'a scene' }] },
+      ],
+    };
+    const restored = tiptapToCore(pm, doc());
+    const heading = restored.children.find((b) => b.type === 'heading');
+    const headingId = heading?.type === 'heading' ? heading.id : undefined;
+    const noir = restored.definitions.find((d) => d.id === 'd-noir');
+    const top = restored.definitions.find((d) => d.id === 'd-top');
+    expect(headingId).toBeTruthy();
+    expect(noir?.scopeHeadingId).toBe(headingId); // bound to Act 2
+    expect(top?.scopeHeadingId).toBeUndefined(); // before any heading → unbound
+  });
 });
